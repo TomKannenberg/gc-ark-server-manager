@@ -1,0 +1,743 @@
+{{tocright}}
+{{Tile Nav Entity IDs}}
+
+These data values refer to the different types of '''creature IDs''' for the PC version of ARK: Survival Evolved. Creature IDs are used to spawn in-game creatures.
+
+If you frequently need to spawn in items or creatures, you might consider downloading a command tool.<ref>[https://survivetheark.com/index.php?/forums/topic/788-updated-ark-commander-10143/ ARK Commander]</ref>
+
+== Creature IDs ==
+There are multiple ways to spawn in a [[creature]]. Using the [[Console commands#Summon|<code>Summon</code>]] or the <code>SDF</code> command will spawn in a creature of a random level. To get a specific level use [[Console commands#SpawnDino|<code>SpawnDino</code>]]. More complex commands are [[Console commands#SpawnSetupDino|<code>SpawnSetupDino</code>]] which lets you specify the domesticated levels and [[Console commands#SpawnExactDino|<code>SpawnExactDino</code>]] which also lets you specify the wild levels, colors and more, but is not implemented clean so you have to cryo and uncryo the spawned creature first to see the set colors and correct stat values.
+
+To spawn an entity:
+ admincheat Summon <EntityID>
+
+Using <code>Summon</code> the creature will spawn in you and then will glitch out of you. Use the following command to specify a distance.
+
+To spawn an entity with custom level :
+ admincheat SpawnDino <blueprintPath> <spawnDistance> <spawn-Y-offset> <Z-offset> <dinolevel>
+
+So, let's say you want to spawn an at Ankylo level 120, you'll do:
+ admincheat SpawnDino "Blueprint'/Game/PrimalEarth/Dinos/Ankylo/Ankylo_Character_BP.Ankylo_Character_BP'" 500 0 0 120
+The 500 stands for a distance of about one or two foundations further away in the direction you are looking. Look a bit up, not in the ground. If you don't use a noteworthy distance value the creature will spawn in you and then will glitch out of you - not the best recommendation for carnivores.
+
+The ''Dino Name Tag'' is used in the [[Server configuration]] for DinoSpawnWeightMultipliers entries to adjust the spawn rates of dinos.
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Achatina|Invertebrates|Achatina|Achatina_Character_BP_C|PrimalEarth/Dinos/Achatina/Achatina_Character_BP.Achatina_Character_BP}}
+{{Id creature|Allosaurus|Dinosaurs|Allo|Allo_Character_BP_C|PrimalEarth/Dinos/Allosaurus/Allo_Character_BP.Allo_Character_BP}}
+{{Id creature|Alpha Carno|Alpha Creatures|Elite Carno|MegaCarno_Character_BP_C|PrimalEarth/Dinos/Carno/MegaCarno_Character_BP.MegaCarno_Character_BP}}
+{{Id creature|Alpha Leedsichthys|Alpha Creatures|Leedsichthys|Alpha_Leedsichthys_Character_BP_C|PrimalEarth/Dinos/Leedsichthys/Alpha_Leedsichthys_Character_BP.Alpha_Leedsichthys_Character_BP}}
+{{Id creature|Alpha Megalodon|Alpha Creatures|Elite Mega|MegaMegalodon_Character_BP_C|PrimalEarth/Dinos/Megalodon/MEgaMegalodon_Character_BP.MegaMegalodon_Character_BP}}
+{{Id creature|Alpha Mosasaur|Alpha Creatures|Mosasaur|Mosa_Character_BP_Mega_C|PrimalEarth/Dinos/Mosasaurus/Mosa_Character_BP_Mega.Mosa_Character_BP_Mega}}
+{{Id creature|Alpha Raptor|Alpha Creatures|Elite Raptor|MegaRaptor_Character_BP_C|PrimalEarth/Dinos/Raptor/MegaRaptor_Character_BP.MegaRaptor_Character_BP}}
+{{Id creature|Alpha T-Rex|Alpha Creatures|Elite Rex|MegaRex_Character_BP_C|PrimalEarth/Dinos/Rex/MegaRex_Character_BP.MegaRex_Character_BP}}
+{{Id creature|Alpha Tusoteuthis|Alpha Creatures|Tusoteuthis|Mega_Tusoteuthis_Character_BP_C|PrimalEarth/Dinos/Tusoteuthis/Mega_Tusoteuthis_Character_BP.Mega_Tusoteuthis_Character_BP}}
+{{Id creature|Ammonite|Invertebrates|Ammonite|Ammonite_Character_C|PrimalEarth/Dinos/Ammonite/Ammonite_Character.Ammonite_Character}}
+{{Id creature|Anglerfish|Fish|Angler|Angler_Character_BP_C|PrimalEarth/Dinos/Anglerfish/Angler_Character_BP.Angler_Character_BP}}
+{{Id creature|Ankylosaurus|Dinosaurs|Anky|Ankylo_Character_BP_C|PrimalEarth/Dinos/Ankylo/Ankylo_Character_BP.Ankylo_Character_BP}}
+{{Id creature|Araneo|Invertebrates|Spider|SpiderS_Character_BP_C|PrimalEarth/Dinos/Spider-Small/SpiderS_Character_BP.SpiderS_Character_BP}}
+{{Id creature|Archaeopteryx|Birds|Archa|Archa_Character_BP_C|PrimalEarth/Dinos/Archaeopteryx/Archa_Character_BP.Archa_Character_BP}}
+{{Id creature|Archelon|Reptiles|Archelon|Archelon_Character_BP_ASA_C|ASA/Dinos/Archelon/Dinos/Archelon_Character_BP_ASA.Archelon_Character_BP_ASA}}
+{{Id creature|Argentavis|Birds|Argent|Argent_Character_BP_C|PrimalEarth/Dinos/Argentavis/Argent_Character_BP.Argent_Character_BP}}
+{{Id creature|Arthropluera|Invertebrates|Arthro|Arthro_Character_BP_C|PrimalEarth/Dinos/Arthropluera/Arthro_Character_BP.Arthro_Character_BP}}
+{{Id creature|Baryonyx|Dinosaurs|Baryonyx|Baryonyx_Character_BP_C|PrimalEarth/Dinos/Baryonyx/Baryonyx_Character_BP.Baryonyx_Character_BP}}
+{{Id creature|Basilosaurus|Mammals|Basilosaurus|Basilosaurus_Character_BP_C|PrimalEarth/Dinos/Basilosaurus/Basilosaurus_Character_BP.Basilosaurus_Character_BP}}
+{{Id creature|Beelzebufo|Reptiles|Toad|Toad_Character_BP_C|PrimalEarth/Dinos/Toad/Toad_Character_BP.Toad_Character_BP}}
+{{Id creature|Bunny Dodo|Event Creatures|Dodo||PrimalEarth/Dinos/Dodo/Dodo_Character_BP_Bunny.Dodo_Character_BP_Bunny}}
+{{Id creature|Bunny Oviraptor|Event Creatures|Ovi||PrimalEarth/Dinos/Oviraptor/BunnyOviraptor_Character_BP.BunnyOviraptor_Character_BP}}
+{{Id creature|Brontosaurus|Dinosaurs|Bronto|Sauropod_Character_BP_C|PrimalEarth/Dinos/Sauropod/Sauropod_Character_BP.Sauropod_Character_BP}}
+{{Id creature|Broodmother Lysrix|Bosses||SpiderL_Character_BP_C|PrimalEarth/Dinos/Spider-Large/SpiderL_Character_BP.SpiderL_Character_BP}}
+{{Id creature|Broodmother Lysrix (Alpha)|Bosses||SpiderL_Character_BP_Hard_C|PrimalEarth/Dinos/Spider-Large/SpiderL_Character_BP_Hard.SpiderL_Character_BP_Hard}}
+{{Id creature|Broodmother Lysrix (Beta)|Bosses||SpiderL_Character_BP_Medium_C|PrimalEarth/Dinos/Spider-Large/SpiderL_Character_BP_Medium.SpiderL_Character_BP_Medium}}
+{{Id creature|Broodmother Lysrix (Gamma)|Bosses||SpiderL_Character_BP_Easy_C|PrimalEarth/Dinos/Spider-Large/SpiderL_Character_BP_Easy.SpiderL_Character_BP_Easy}}
+{{Id creature|Carcharodontosaurus|Dinosaurs|Carcha|Carcha_Character_BP_C|PrimalEarth/Dinos/Carcharodontosaurus/Carcha_Character_BP.Carcha_Character_BP}}
+{{Id creature|Carbonemys|Reptiles|Turtle|Turtle_Character_BP_C|PrimalEarth/Dinos/Turtle/Turtle_Character_BP.Turtle_Character_BP}}
+{{Id creature|Carnotaurus|Dinosaurs|Carno|Carno_Character_BP_C|PrimalEarth/Dinos/Carno/Carno_Character_BP.Carno_Character_BP}}
+{{Id creature|Castoroides|Mammals|Beaver|Beaver_Character_BP_C|PrimalEarth/Dinos/Beaver/Beaver_Character_BP.Beaver_Character_BP}}
+{{Id creature|Cat|Mammals|Cat|Cat_Character_BP_C|ASA/Dinos/Cat/Cat_Character_BP.Cat_Character_BP}}
+{{Id creature|Ceratosaurus|Dinosaurs|CeratosaurusAA|Ceratosaurus_Character_BP_ASA_C|ASA/Dinos/Ceratosaurus/Dinos/Ceratosaurus_Character_BP_ASA.Ceratosaurus_Character_BP_ASA}}
+{{Id creature|Chalicotherium|Mammals|Chalicotherium|Chalico_Character_BP_C|PrimalEarth/Dinos/Chalicotherium/Chalico_Character_BP.Chalico_Character_BP}}
+{{Id creature|Cnidaria|Invertebrates|Cnidaria|Cnidaria_Character_BP_C|PrimalEarth/Dinos/Cnidaria/Cnidaria_Character_BP.Cnidaria_Character_BP}}
+{{Id creature|Coelacanth|Fish|Coel|Coel_Character_BP_C|PrimalEarth/Dinos/Coelacanth/Coel_Character_BP.Coel_Character_BP}}
+{{Id creature|Compy|Dinosaurs|Compy|Compy_Character_BP_C|PrimalEarth/Dinos/Compy/Compy_Character_BP.Compy_Character_BP}}
+{{Id creature|Daeodon|Mammals|Daeodon|Daeodon_Character_BP_C|PrimalEarth/Dinos/Daeodon/Daeodon_Character_BP.Daeodon_Character_BP}}
+{{Id creature|Deinosuchus|Reptiles|DeinosuchusAA|Deinosuchusasa_Character_BP_C|ASA/Dinos/Deinosuchus/Deinosuchusasa_Character_BP.Deinosuchusasa_Character_BP}}
+{{Id creature|Deinotherium|Mammals|DeinotheriumASA|DeinotheriumASA_Character_BP_C|ASA/Dinos/Deinotherium/Dinos/DeinotheriumASA_Character_BP.DeinotheriumASA_Character_BP}}
+{{Id creature|Dilophosaur|Dinosaurs|Dilo|Dilo_Character_BP_C|PrimalEarth/Dinos/Dilo/Dilo_Character_BP.Dilo_Character_BP}}
+{{Id creature|Dimetrodon|Dinosaurs|Dimetro|Dimetro_Character_BP_C|PrimalEarth/Dinos/Dimetrodon/Dimetro_Character_BP.Dimetro_Character_BP}}
+{{Id creature|Dimorphodon|Dinosaurs|Dimorph|Dimorph_Character_BP_C|PrimalEarth/Dinos/Dimorphodon/Dimorph_Character_BP.Dimorph_Character_BP}}
+{{Id creature|Diplocaulus|Amphibians|Diplocaulus|Diplocaulus_Character_BP_C|PrimalEarth/Dinos/Diplocaulus/Diplocaulus_Character_BP.Diplocaulus_Character_BP}}
+{{Id creature|Diplodocus|Dinosaurs|Diplo|Diplodocus_Character_BP_C|PrimalEarth/Dinos/Diplodocus/Diplodocus_Character_BP.Diplodocus_Character_BP}}
+{{Id creature|Dire Bear|Mammals|Direbear|Direbear_Character_BP_C|PrimalEarth/Dinos/Direbear/Direbear_Character_BP.Direbear_Character_BP}}
+{{Id creature|Direwolf|Mammals|Direwolf|Direwolf_Character_BP_C|PrimalEarth/Dinos/Direwolf/Direwolf_Character_BP.Direwolf_Character_BP}}
+{{Id creature|Direwolf Ghost|Event Creatures|Direwolf|Ghost_Direwolf_Character_BP_C|PrimalEarth/Dinos/Direwolf/Ghost_Direwolf_Character_BP.Ghost_Direwolf_Character_BP}}
+{{Id creature|Dodo|Birds|Dodo|Dodo_Character_BP_C|PrimalEarth/Dinos/Dodo/Dodo_Character_BP.Dodo_Character_BP}}
+{{Id creature|DodoRex|Event Creatures|DodoRex|DodoRex_Character_BP_C|PrimalEarth/Dinos/DodoRex/DodoRex_Character_BP.DodoRex_Character_BP}}
+{{Id creature|Doedicurus|Mammals|Doed|Doed_Character_BP_C|PrimalEarth/Dinos/Doedicurus/Doed_Character_BP.Doed_Character_BP}}
+{{Id creature|Dragon (Gamma)|Bosses||Dragon_Character_BP_Boss_Easy_C|PrimalEarth/Dinos/Dragon/Dragon_Character_BP_Boss_Easy.Dragon_Character_BP_Boss_Easy}}
+{{Id creature|Dragon (Beta)|Bosses||Dragon_Character_BP_Boss_Medium_C|PrimalEarth/Dinos/Dragon/Dragon_Character_BP_Boss_Medium.Dragon_Character_BP_Boss_Medium}}
+{{Id creature|Dragon (Alpha)|Bosses||Dragon_Character_BP_Boss_Hard_C|PrimalEarth/Dinos/Dragon/Dragon_Character_BP_Boss_Hard.Dragon_Character_BP_Boss_Hard}}
+{{Id creature|Dung Beetle|Invertebrates|Beetle|DungBeetle_Character_BP_C|PrimalEarth/Dinos/DungBeetle/DungBeetle_Character_BP.DungBeetle_Character_BP}}
+{{Id creature|Dunkleosteus|Fish|Dunkle|Dunkle_Character_BP_C|PrimalEarth/Dinos/Dunkleosteus/Dunkle_Character_BP.Dunkle_Character_BP}}
+{{Id creature|Electrophorus|Fish|Eel|Eel_Character_BP_C|PrimalEarth/Dinos/Eel/Eel_Character_BP.Eel_Character_BP}}
+{{Id creature|Equus|Mammals|Equus|Equus_Character_BP_C|PrimalEarth/Dinos/Equus/Equus_Character_BP.Equus_Character_BP}}
+{{Id creature|Unicorn|Mammals|Equus|Equus_Character_BP_Unicorn_C|PrimalEarth/Dinos/Equus/Equus_Character_BP_Unicorn.Equus_Character_BP_Unicorn}}
+{{Id creature|Eurypterid|Invertebrates|Euryp|Euryp_Character_C|PrimalEarth/Dinos/Eurypterid/Euryp_Character.Euryp_Character}}
+{{Id creature|Gallimimus|Dinosaurs|Galli|Galli_Character_BP_C|PrimalEarth/Dinos/Gallimimus/Galli_Character_BP.Galli_Character_BP}}
+{{Id creature|Giant Bee|Invertebrates|Bee|Bee_Character_BP_C|PrimalEarth/Dinos/Bee/Bee_Character_BP.Bee_Character_BP}}
+{{Id creature|Giganotosaurus|Dinosaurs|Gigant|Gigant_Character_BP_C|PrimalEarth/Dinos/Giganotosaurus/Gigant_Character_BP.Gigant_Character_BP}}
+{{Id creature|Gigantopithecus|Mammals|Bigfoot|Bigfoot_Character_BP_C|PrimalEarth/Dinos/Bigfoot/Bigfoot_Character_BP.Bigfoot_Character_BP}}
+{{Id creature|Gigantoraptor|Dinosaurs|Gigantoraptor|Gigantoraptor_Character_BP_C|ASA/Dinos/Gigantoraptor/Gigantoraptor_Character_BP.Gigantoraptor_Character_BP}}
+{{Id creature|Helicoprion|Fish|Helicoprion|Helicoprion_Character_BP_C|ASA/Dinos/Helicoprion/Helicoprion_Character_BP.Helicoprion_Character_BP}}
+{{Id creature|Hesperornis|Birds|Hesperornis|Hesperornis_Character_BP_C|PrimalEarth/Dinos/Hesperornis/Hesperornis_Character_BP.Hesperornis_Character_BP}}
+{{Id creature|Human (Male)|Mammals|||PrimalEarth/CoreBlueprints/PlayerPawnTest_Male.PlayerPawnTest_Male}}
+{{Id creature|Human (Female)|Mammals|||PrimalEarth/CoreBlueprints/PlayerPawnTest_Female.PlayerPawnTest_Female}}
+{{Id creature|Hyaenodon|Mammals|Hyaenodon|Hyaenodon_Character_BP_C|PrimalEarth/Dinos/Hyaenodon/Hyaenodon_Character_BP.Hyaenodon_Character_BP}}
+{{Id creature|Ichthyornis|Birds|Ichthyornis|Ichthyornis_Character_BP_C|PrimalEarth/Dinos/Ichthyornis/Ichthyornis_Character_BP.Ichthyornis_Character_BP}}
+{{Id creature|Ichthyosaurus|Reptiles|Dolphin|Dolphin_Character_BP_C|PrimalEarth/Dinos/Dolphin/Dolphin_Character_BP.Dolphin_Character_BP}}
+{{Id creature|Iguanodon|Dinosaurs|Iguanodon|Iguanodon_Character_BP_C|PrimalEarth/Dinos/Iguanodon/Iguanodon_Character_BP.Iguanodon_Character_BP}}
+{{Id creature|Kairuku|Birds|Kairu|Kairuku_Character_BP_C|PrimalEarth/Dinos/Kairuku/Kairuku_Character_BP.Kairuku_Character_BP}}
+{{Id creature|Kaprosuchus|Reptiles|Kaprosuchus|Kaprosuchus_Character_BP_C|PrimalEarth/Dinos/Kaprosuchus/Kaprosuchus_Character_BP.Kaprosuchus_Character_BP}}
+{{Id creature|Kentrosaurus|Dinosaurs|Kentro|Kentro_Character_BP_C|PrimalEarth/Dinos/Kentrosaurus/Kentro_Character_BP.Kentro_Character_BP}}
+{{Id creature|Leech|Invertebrates|Leech|Leech_Character_C|PrimalEarth/Dinos/Leech/Leech_Character.Leech_Character}}
+{{Id creature|Diseased Leech|Invertebrates|Leech|Leech_Character_Diseased_C|PrimalEarth/Dinos/Leech/Leech_Character_Diseased.Leech_Character_Diseased}}
+{{Id creature|Leedsichthys|Fish|Leedsichthys|Leedsichthys_Character_BP_C|PrimalEarth/Dinos/Leedsichthys/Leedsichthys_Character_BP.Leedsichthys_Character_BP}}
+{{Id creature|Liopleurodon|Reptiles|Liopleurodon|Liopleurodon_Character_BP_C|PrimalEarth/Dinos/Liopleurodon/Liopleurodon_Character_BP.Liopleurodon_Character_BP}}
+{{Id creature|Lystrosaurus|Dinosaurs|Lystro|Lystro_Character_BP_C|PrimalEarth/Dinos/Lystrosaurus/Lystro_Character_BP.Lystro_Character_BP}}
+{{Id creature|Mammoth|Mammals|Mammoth|Mammoth_Character_BP_C|PrimalEarth/Dinos/Mammoth/Mammoth_Character_BP.Mammoth_Character_BP}}
+{{Id creature|Manta|Fish|Manta|Manta_Character_BP_C|PrimalEarth/Dinos/Manta/Manta_Character_BP.Manta_Character_BP}}
+{{Id creature|Megalania|Reptiles|Megalania|Megalania_Character_BP_C|PrimalEarth/Dinos/Megalania/Megalania_Character_BP.Megalania_Character_BP}}
+{{Id creature|Megaloceros|Mammals|Stag|Stag_Character_BP_C|PrimalEarth/Dinos/Stag/Stag_Character_BP.Stag_Character_BP}}
+{{Id creature|Megalodon|Fish|Mega|Megalodon_Character_BP_C|PrimalEarth/Dinos/Megalodon/Megalodon_Character_BP.Megalodon_Character_BP}}
+{{Id creature|Megalosaurus|Dinosaurs|Megalosaurus|Megalosaurus_Character_BP_C|PrimalEarth/Dinos/Megalosaurus/Megalosaurus_Character_BP.Megalosaurus_Character_BP}}
+{{Id creature|Meganeura|Invertebrates|Dragonfly|Dragonfly_Character_BP_C|PrimalEarth/Dinos/Dragonfly/Dragonfly_Character_BP.Dragonfly_Character_BP}}
+{{Id creature|Megapithecus|Bosses||Gorilla_Character_BP_C|PrimalEarth/Dinos/Gorilla/Gorilla_Character_BP.Gorilla_Character_BP}}
+{{Id creature|Megapithecus (Alpha)|Bosses||Gorilla_Character_BP_Hard_C|PrimalEarth/Dinos/Gorilla/Gorilla_Character_BP_Hard.Gorilla_Character_BP_Hard}}
+{{Id creature|Megapithecus (Beta)|Bosses||Gorilla_Character_BP_Medium_C|PrimalEarth/Dinos/Gorilla/Gorilla_Character_BP_Medium.Gorilla_Character_BP_Medium}}
+{{Id creature|Megapithecus (Gamma)|Bosses||Gorilla_Character_BP_Easy_C|PrimalEarth/Dinos/Gorilla/Gorilla_Character_BP_Easy.Gorilla_Character_BP_Easy}}
+{{Id creature|Megatherium|Mammals|Megatherium|Megatherium_Character_BP_C|PrimalEarth/Dinos/Megatherium/Megatherium_Character_BP.Megatherium_Character_BP}}
+{{Id creature|Mesopithecus|Mammals|Monkey|Monkey_Character_BP_C|PrimalEarth/Dinos/Monkey/Monkey_Character_BP.Monkey_Character_BP}}
+{{Id creature|Microraptor|Dinosaurs|Microraptor|Microraptor_Character_BP_C|PrimalEarth/Dinos/Microraptor/Microraptor_Character_BP.Microraptor_Character_BP}}
+{{Id creature|Mosasaurus|Reptiles|Mosasaur|Mosa_Character_BP_C|PrimalEarth/Dinos/Mosasaurus/Mosa_Character_BP.Mosa_Character_BP}}
+{{Id creature|Moschops|Dinosaurs|Moschops|Moschops_Character_BP_C|PrimalEarth/Dinos/Moschops/Moschops_Character_BP.Moschops_Character_BP}}
+{{Id creature|Onyc|Mammals|Bat|Bat_Character_BP_C|PrimalEarth/Dinos/Bat/Bat_Character_BP.Bat_Character_BP}}
+{{Id creature|Otter|Mammals|Otter|Otter_Character_BP_C|PrimalEarth/Dinos/Otter/Otter_Character_BP.Otter_Character_BP}}
+{{Id creature|Oviraptor|Dinosaurs|Ovi|Oviraptor_Character_BP_C|PrimalEarth/Dinos/Oviraptor/Oviraptor_Character_BP.Oviraptor_Character_BP}}
+{{Id creature|Overseer|Bosses||EndBoss_Character_C|EndGame/Dinos/Endboss/EndBoss_Character.EndBoss_Character}}
+{{Id creature|Overseer (Alpha)|Bosses||EndBoss_Character_Hard_C|EndGame/Dinos/Endboss/EndBoss_Character_Hard.EndBoss_Character_Hard}}
+{{Id creature|Overseer (Beta)|Bosses||EndBoss_Character_Medium_C|EndGame/Dinos/Endboss/EndBoss_Character_Medium.EndBoss_Character_Medium}}
+{{Id creature|Overseer (Gamma)|Bosses||EndBoss_Character_Easy_C|EndGame/Dinos/Endboss/EndBoss_Character_Easy.EndBoss_Character_Easy}}
+{{Id creature|Ovis|Mammals|Sheep|Sheep_Character_BP_C|PrimalEarth/Dinos/Sheep/Sheep_Character_BP.Sheep_Character_BP}}
+{{Id creature|Pachy|Dinosaurs|Pachy|Pachy_Character_BP_C|PrimalEarth/Dinos/Pachy/Pachy_Character_BP.Pachy_Character_BP}}
+{{Id creature|Pachyrhinosaurus|Dinosaurs|Pachyrhinosaurus|Pachyrhino_Character_BP_C|PrimalEarth/Dinos/Pachyrhinosaurus/Pachyrhino_Character_BP.Pachyrhino_Character_BP}}
+{{Id creature|Paraceratherium|Mammals|Paracer|Paracer_Character_BP_C|PrimalEarth/Dinos/Paraceratherium/Paracer_Character_BP.Paracer_Character_BP}}
+{{Id creature|Parasaur|Dinosaurs|Para|Para_Character_BP_C|PrimalEarth/Dinos/Para/Para_Character_BP.Para_Character_BP}}
+{{Id creature|Pegomastax|Dinosaurs|Pegomastax|Pegomastax_Character_BP_C|PrimalEarth/Dinos/Pegomastax/Pegomastax_Character_BP.Pegomastax_Character_BP}}
+{{Id creature|Pelagornis|Birds|Pela|Pela_Character_BP_C|PrimalEarth/Dinos/Pelagornis/Pela_Character_BP.Pela_Character_BP}}
+{{Id creature|Phiomia|Mammals|Phiomia|Phiomia_Character_BP_C|PrimalEarth/Dinos/Phiomia/Phiomia_Character_BP.Phiomia_Character_BP}}
+{{Id creature|Piranha|Fish|Piranha|Piranha_Character_BP_C|PrimalEarth/Dinos/Piranha/Piranha_Character_BP.Piranha_Character_BP}}
+{{Id creature|Plesiosaur|Reptiles|Plesiosaur|Plesiosaur_Character_BP_C|PrimalEarth/Dinos/Plesiosaur/Plesiosaur_Character_BP.Plesiosaur_Character_BP}}
+{{Id creature|Procoptodon|Mammals|Kangaroo|Procoptodon_Character_BP_C|PrimalEarth/Dinos/Procoptodon/Procoptodon_Character_BP.Procoptodon_Character_BP}}
+{{Id creature|Pteranodon|Dinosaurs|Ptera|Ptero_Character_BP_C|PrimalEarth/Dinos/Ptero/Ptero_Character_BP.Ptero_Character_BP}}
+{{Id creature|Pulmonoscorpius|Invertebrates|Scorpion|Scorpion_Character_BP_C|PrimalEarth/Dinos/Scorpion/Scorpion_Character_BP.Scorpion_Character_BP}}
+{{Id creature|Purlovia|Synapsids|Purlovia|Purlovia_Character_BP_C|PrimalEarth/Dinos/Purlovia/Purlovia_Character_BP.Purlovia_Character_BP}}
+{{Id creature|Quetzal|Reptiles|Quetz|Quetz_Character_BP_C|PrimalEarth/Dinos/Quetzalcoatlus/Quetz_Character_BP.Quetz_Character_BP}}
+{{Id creature|Raptor|Dinosaurs|Raptor|Raptor_Character_BP_C|PrimalEarth/Dinos/Raptor/Raptor_Character_BP.Raptor_Character_BP}}
+{{Id creature|Rex|Dinosaurs|Rex|Rex_Character_BP_C|PrimalEarth/Dinos/Rex/Rex_Character_BP.Rex_Character_BP}}
+{{Id creature|Rex Ghost|Event Creatures|Rex|Ghost_Rex_Character_BP_C|PrimalEarth/Dinos/Rex/Ghost_Rex_Character_BP.Ghost_Rex_Character_BP}}
+{{Id creature|Rhyniognatha|Invertebrates|Rhynio|Rhynio_Character_BP_C|PrimalEarth/Dinos/Rhyniognatha/Rhynio_Character_BP.Rhynio_Character_BP}}
+{{Id creature|Sabertooth|Mammals|Sabertooth|Saber_Character_BP_C|PrimalEarth/Dinos/Saber/Saber_Character_BP.Saber_Character_BP}}
+{{Id creature|Sabertooth Salmon|Fish|Salmon|Salmon_Character_BP_C|PrimalEarth/Dinos/Salmon/Salmon_Character_BP.Salmon_Character_BP}}
+{{Id creature|Sarco|Reptiles|Sarco|Sarco_Character_BP_C|PrimalEarth/Dinos/Sarco/Sarco_Character_BP.Sarco_Character_BP}}
+{{Id creature|Skeletal Bronto|Event Creatures|Bronto|Bone_Sauropod_Character_BP_C|PrimalEarth/Dinos/Sauropod/Bone_Sauropod_Character_BP.Bone_Sauropod_Character_BP}}
+{{Id creature|Skeletal Carnotaurus|Event Creatures|Elite Carno|Bone_MegaCarno_Character_BP_C|PrimalEarth/Dinos/Carno/Bone_MegaCarno_Character_BP.Bone_MegaCarno_Character_BP}}
+{{Id creature|Skeletal Giganotosaurus|Event Creatures|Gigant|Bone_Gigant_Character_BP_C|PrimalEarth/Dinos/Giganotosaurus/Bone_Gigant_Character_BP.Bone_Gigant_Character_BP}}
+{{Id creature|Skeletal Quetzal|Event Creatures|Quetz|Bone_Quetz_Character_BP_C|PrimalEarth/Dinos/Quetzalcoatlus/Bone_Quetz_Character_BP.Bone_Quetz_Character_BP}}
+{{Id creature|Skeletal Raptor|Event Creatures|Bone Raptor|Bone_MegaRaptor_Character_BP_C|PrimalEarth/Dinos/Raptor/Bone_MegaRaptor_Character_BP.Bone_MegaRaptor_Character_BP}}
+{{Id creature|Skeletal Rex|Event Creatures|Bone Rex|Bone_MegaRex_Character_BP_C|PrimalEarth/Dinos/Rex/Bone_MegaRex_Character_BP.Bone_MegaRex_Character_BP}}
+{{Id creature|Skeletal Stego|Event Creatures|Stego|Bone_Stego_Character_BP_C|PrimalEarth/Dinos/Stego/Bone_Stego_Character_BP.Bone_Stego_Character_BP}}
+{{Id creature|Skeletal Trike|Event Creatures|Trike|Bone_Trike_Character_BP_C|PrimalEarth/Dinos/Trike/Bone_Trike_Character_BP.Bone_Trike_Character_BP}}
+{{Id creature|Spino|Dinosaurs|Spino|Spino_Character_BP_C|PrimalEarth/Dinos/Spino/Spino_Character_BP.Spino_Character_BP}}
+{{Id creature|Stegosaurus|Dinosaurs|Stego|Stego_Character_BP_C|PrimalEarth/Dinos/Stego/Stego_Character_BP.Stego_Character_BP}}
+{{Id creature|Tapejara|Reptiles|Tapejara|Tapejara_Character_BP_C|PrimalEarth/Dinos/Tapejara/Tapejara_Character_BP.Tapejara_Character_BP}}
+{{Id creature|Tek Parasaur|Tek Creatures|Para|BionicPara_Character_BP_C|PrimalEarth/Dinos/Para/BionicPara_Character_BP.BionicPara_Character_BP}}
+{{Id creature|Tek Quetzal|Tek Creatures|Quetz|BionicQuetz_Character_BP_C|PrimalEarth/Dinos/Quetzalcoatlus/BionicQuetz_Character_BP.BionicQuetz_Character_BP}}
+{{Id creature|Tek Raptor|Tek Creatures|Raptor|BionicRaptor_Character_BP_C|PrimalEarth/Dinos/Raptor/BionicRaptor_Character_BP.BionicRaptor_Character_BP}}
+{{Id creature|Tek Rex|Tek Creatures|Rex|BionicRex_Character_BP_C|PrimalEarth/Dinos/Rex/BionicRex_Character_BP.BionicRex_Character_BP}}
+{{Id creature|Tek Stegosaurus|Tek Creatures|Stego|BionicStego_Character_BP_C|PrimalEarth/Dinos/Stego/BionicStego_Character_BP.BionicStego_Character_BP}}
+{{Id creature|Terror Bird|Birds|TerrorBird|TerrorBird_Character_BP_C|PrimalEarth/Dinos/TerrorBird/TerrorBird_Character_BP.TerrorBird_Character_BP}}
+{{Id creature|Therizinosaur|Dinosaurs|Therizinosaurus|Therizino_Character_BP_C|PrimalEarth/Dinos/Therizinosaurus/Therizino_Character_BP.Therizino_Character_BP}}
+{{Id creature|Thylacoleo|Mammals|Thylacoleo|Thylacoleo_Character_BP_C|PrimalEarth/Dinos/Thylacoleo/Thylacoleo_Character_BP.Thylacoleo_Character_BP}}
+{{Id creature|Titanoboa|Reptiles|TitanBoa|BoaFrill_Character_BP_C|PrimalEarth/Dinos/BoaFrill/BoaFrill_Character_BP.BoaFrill_Character_BP}}
+{{Id creature|Titanomyrma|Invertebrates|Ant|Ant_Character_BP_C|PrimalEarth/Dinos/Ant/Ant_Character_BP.Ant_Character_BP}}
+{{Id creature|Titanomyrma|Invertebrates|Ant|FlyingAnt_Character_BP_C|PrimalEarth/Dinos/Ant/FlyingAnt_Character_BP.FlyingAnt_Character_BP}}
+{{Id creature|Titanosaur|Dinosaurs|Titan|Titanosaur_Character_BP_C|PrimalEarth/Dinos/titanosaur/Titanosaur_Character_BP.Titanosaur_Character_BP}}
+{{Id creature|Triceratops|Dinosaurs|Trike|Trike_Character_BP_C|PrimalEarth/Dinos/Trike/Trike_Character_BP.Trike_Character_BP}}
+{{Id creature|Trilobite|Invertebrates|Trilobite|Trilobite_Character_C|PrimalEarth/Dinos/Trilobite/Trilobite_Character.Trilobite_Character}}
+{{Id creature|Troodon|Dinosaurs|Troodon|Troodon_Character_BP_C|PrimalEarth/Dinos/Troodon/Troodon_Character_BP.Troodon_Character_BP}}
+{{Id creature|Turkey|Event Creatures||TurkeyBase_Character_BP_C|PrimalEarth/Dinos/Dodo/TurkeyBase_Character_BP.TurkeyBase_Character_BP}}
+{{Id creature|Super Turkey|Event Creatures||Turkey_Character_BP_C|PrimalEarth/Dinos/Dodo/Turkey_Character_BP.Turkey_Character_BP}}
+{{Id creature|Tusoteuthis|Invertebrates|Tusoteuthis|Tusoteuthis_Character_BP_C|PrimalEarth/Dinos/Tusoteuthis/Tusoteuthis_Character_BP.Tusoteuthis_Character_BP}}
+{{Id creature|Woolly Rhino|Mammals|Rhino|Rhino_Character_BP_C|PrimalEarth/Dinos/WoollyRhino/Rhino_Character_BP.Rhino_Character_BP}}
+{{Id creature|Xiphactinus|Fish|XiphactinusAA|Xiphactinus_Character_BP_ASA_C|ASA/Dinos/Xiphactinus/Dinos/Xiphactinus_Character_BP_ASA.Xiphactinus_Character_BP_ASA}}
+{{Id creature|Yeti|Mammals|Bigfoot|Yeti_Character_BP_C|PrimalEarth/Dinos/Bigfoot/Yeti_Character_BP.Yeti_Character_BP}}
+{{Id creature|Yutyrannus|Dinosaurs|Yutyrannus|Yutyrannus_Character_BP_C|PrimalEarth/Dinos/Yutyrannus/Yutyrannus_Character_BP.Yutyrannus_Character_BP}}
+{{Id creature|Zomdodo|Event Creatures|Dodo|ZombieDodo_Character_BP_C|PrimalEarth/Dinos/Dodo/ZombieDodo_Character_BP.ZombieDodo_Character_BP}}
+|}
+
+Also the {{ItemLink|Wooden Raft}} although a Vehicle has a creature id: Raft_BP_C
+
+=== Creatures of The Center ===
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Shastasaurus|Reptiles|Shasta|Shastasaurus_Character_BP_C|ASA/Dinos/Shastasaurus/Shastasaurus_Character_BP.Shastasaurus_Character_BP}}
+|}
+
+=== Creatures of Scorched Earth ===
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Alpha Fire Wyvern|Fantasy Creatures|Wyvern|MegaWyvern_Character_BP_Fire_C|ScorchedEarth/Dinos/Wyvern/MegaWyvern_Character_BP_Fire.MegaWyvern_Character_BP_Fire}}
+{{Id creature|Alpha Deathworm|Invertebrates|Deathworm|MegaDeathworm_Character_BP_C|ScorchedEarth/Dinos/Deathworm/MegaDeathworm_Character_BP.MegaDeathworm_Character_BP}}
+{{Id creature|Deathworm|Invertebrates|Deathworm|Deathworm_Character_BP_C|ScorchedEarth/Dinos/DeathWorm/DeathWorm_Character_BP.DeathWorm_Character_BP}}
+{{Id creature|Dodo Wyvern|Event Creatures|Wyvern|DodoWyvern_Character_BP_C|ScorchedEarth/Dinos/DodoWyvern/DodoWyvern_Character_BP.DodoWyvern_Character_BP}}
+{{Id creature|Fasolasuchus|Reptiles|Fasola|Fasola_Character_BP_C|ASA/Dinos/Fasolasuchus/Fasola_Character_BP.Fasola_Character_BP}}
+{{Id creature|Jerboa|Mammals|Jerboa|Jerboa_Character_BP_C|ScorchedEarth/Dinos/Jerboa/Jerboa_Character_BP.Jerboa_Character_BP}}
+{{Id creature|Skeletal Jerboa|Event Creatures|Jerboa|Bone_Jerboa_Character_BP_C|ScorchedEarth/Dinos/Jerboa/Bone_Jerboa_Character_BP.Bone_Jerboa_Character_BP}}
+{{Id creature|Jug Bug|Invertebrates|Jugbug|Jugbug_Character_BaseBP_C|ScorchedEarth/Dinos/Jugbug/JugBug_Character_BaseBP.JugBug_Character_BaseBP}}
+{{Id creature|Oil Jug Bug|Invertebrates|Jugbug|Jugbug_Oil_Character_BP_C|ScorchedEarth/Dinos/Jugbug/Jugbug_Oil_Character_BP.Jugbug_Oil_Character_BP|Oil Jug Bug}}
+{{Id creature|Water Jug Bug|Invertebrates|Jugbug|Jugbug_Water_Character_BP_C|ScorchedEarth/Dinos/Jugbug/Jugbug_Water_Character_BP.Jugbug_Water_Character_BP|Water Jug Bug}}
+{{Id creature|Lymantria|Invertebrates|Moth|Moth_Character_BP_C|ScorchedEarth/Dinos/Moth/Moth_Character_BP.Moth_Character_BP}}
+{{Id creature|Manticore (Gamma)|Bosses|Manticore|Manticore_Character_BP_Easy_C|ScorchedEarth/Dinos/Manticore/Manticore_Character_BP_Easy.Manticore_Character_BP_Easy}}
+{{Id creature|Manticore (Beta)|Bosses|Manticore|Manticore_Character_BP_Medium_C|ScorchedEarth/Dinos/Manticore/Manticore_Character_BP_Medium.Manticore_Character_BP_Medium}}
+{{Id creature|Manticore (Alpha)|Bosses|Manticore|Manticore_Character_BP_Hard_C|ScorchedEarth/Dinos/Manticore/Manticore_Character_BP_Hard.Manticore_Character_BP_Hard}}
+{{Id creature|Mantis|Invertebrates|Mantis|Mantis_Character_BP_C|ScorchedEarth/Dinos/Mantis/Mantis_Character_BP.Mantis_Character_BP}}
+{{Id creature|Mantis Ghost|Event Creatures|Mantis|Ghost_Mantis_Character_BP_C|ScorchedEarth/Dinos/Mantis/Ghost_Mantis_Character_BP.Ghost_Mantis_Character_BP}}
+{{Id creature|Morellatops|Dinosaurs|Camelsaurus|camelsaurus_Character_BP_C|ScorchedEarth/Dinos/Camelsaurus/camelsaurus_Character_BP.camelsaurus_Character_BP}}
+{{Id creature|Oasisaur|Fantasy Creatures|Oasisaur|Oasisaur_Character_BP_C|Packs/Frontier/Dinos/Oasisaur/Oasisaur_Character_BP.Oasisaur_Character_BP}}
+{{Id creature|Phoenix|Fantasy Creatures|Phoenix|Phoenix_Character_BP_C|ScorchedEarth/Dinos/Phoenix/Phoenix_Character_BP.Phoenix_Character_BP}}
+{{Id creature|Rock Elemental|Fantasy Creatures|RockElemental|RockGolem_Character_BP_C|ScorchedEarth/Dinos/RockGolem/RockGolem_Character_BP.RockGolem_Character_BP}}
+{{Id creature|Rubble Golem|Fantasy Creatures|RockElemental|RubbleGolem_Character_BP_C|ScorchedEarth/Dinos/RockGolem/RubbleGolem_Character_BP.RubbleGolem_Character_BP}}
+{{Id creature|Thorny Dragon|Reptiles|SpineyLizard|SpineyLizard_Character_BP_C|ScorchedEarth/Dinos/SpineyLizard/SpineyLizard_Character_BP.SpineyLizard_Character_BP}}
+{{Id creature|Vulture|Birds|Vulture|Vulture_Character_BP_C|ScorchedEarth/Dinos/Vulture/Vulture_Character_BP.Vulture_Character_BP}}
+{{Id creature|Wyvern|Fantasy Creatures|Wyvern|Wyvern_Character_BP_Base_C|ScorchedEarth/Dinos/Wyvern/Wyvern_Character_BP_Base.Wyvern_Character_BP_Base}}
+{{Id creature|Fire Wyvern|Fantasy Creatures|Wyvern|Wyvern_Character_BP_Fire_C|ScorchedEarth/Dinos/Wyvern/Wyvern_Character_BP_Fire.Wyvern_Character_BP_Fire}}
+{{Id creature|Lightning Wyvern|Fantasy Creatures|Wyvern|Wyvern_Character_BP_Lightning_C|ScorchedEarth/Dinos/Wyvern/Wyvern_Character_BP_Lightning.Wyvern_Character_BP_Lightning}}
+{{Id creature|Poison Wyvern|Fantasy Creatures|Wyvern|Wyvern_Character_BP_Poison_C|ScorchedEarth/Dinos/Wyvern/Wyvern_Character_BP_Poison.Wyvern_Character_BP_Poison}}
+{{Id creature|Bone Fire Wyvern|Event Creatures|Wyvern|Bone_MegaWyvern_Character_BP_Fire_C|ScorchedEarth/Dinos/Wyvern/Bone_MegaWyvern_Character_BP_Fire.Bone_MegaWyvern_Character_BP_Fire}}
+{{Id creature|Zombie Fire Wyvern|Event Creatures|Wyvern|Wyvern_Character_BP_ZombieFire_C|ScorchedEarth/Dinos/Wyvern/Wyvern_Character_BP_ZombieFire.Wyvern_Character_BP_ZombieFire}}
+{{Id creature|Zombie Lightning Wyvern|Event Creatures|Wyvern|Wyvern_Character_BP_ZombieLightning_C|ScorchedEarth/Dinos/Wyvern/Wyvern_Character_BP_ZombieLightning.Wyvern_Character_BP_ZombieLightning}}
+{{Id creature|Zombie Poison Wyvern|Event Creatures|Wyvern|Wyvern_Character_BP_ZombiePoison_C|ScorchedEarth/Dinos/Wyvern/Wyvern_Character_BP_ZombiePoison.Wyvern_Character_BP_ZombiePoison}}
+|}
+
+=== Creatures of Ragnarok ===
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Bison|Mammals|Bison|Bison_Character_BP_C|ASA/Dinos/Bison/Bison_Character_BP.Bison_Character_BP}}
+{{Id creature|Griffin|Fantasy Creatures|Griffin|Griffin_Character_BP_C|PrimalEarth/Dinos/Griffin/Griffin_Character_BP.Griffin_Character_BP}}
+{{Id creature|Ice Wyvern|Fantasy Creatures|Wyvern|Ragnarok_Wyvern_Override_Ice_C|Mods/Ragnarok/Custom_Assets/Dinos/Wyvern/Ice_Wyvern/Ragnarok_Wyvern_Override_Ice.Ragnarok_Wyvern_Override_Ice|Ice Wyvern|{{gameicon|se}}}}
+{{Id creature|Ice Wyvern|Fantasy Creatures|Wyvern|Wyvern_Character_BP_Ice_C|ASA/Dinos/IceWyvern/Wyvern_Character_BP_Ice.Wyvern_Character_BP_Ice|Ice Wyvern|{{gameicon|sa}}}}
+
+|}
+
+=== Creatures of Aberration ===
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Aberrant Achatina|Invertebrates|Achatina|Achatina_Character_BP_Aberrant_C|PrimalEarth/Dinos/Achatina/Achatina_Character_BP_Aberrant.Achatina_Character_BP_Aberrant}}
+{{Id creature|Aberrant Anglerfish|Fish|Angler|Angler_Character_BP_Aberrant_C|PrimalEarth/Dinos/Anglerfish/Angler_Character_BP_Aberrant.Angler_Character_BP_Aberrant}}
+{{Id creature|Aberrant Ankylosaurus|Dinosaurs|Anky|Ankylo_Character_BP_Aberrant_C|PrimalEarth/Dinos/Ankylo/Ankylo_Character_BP_Aberrant.Ankylo_Character_BP_Aberrant}}
+{{Id creature|Aberrant Araneo|Invertebrates|Spider|SpiderS_Character_BP_Aberrant_C|PrimalEarth/Dinos/Spider-Small/SpiderS_Character_BP_Aberrant.SpiderS_Character_BP_Aberrant}}
+{{Id creature|Aberrant Arthropluera|Invertebrates|Arthro|Arthro_Character_BP_Aberrant_C|PrimalEarth/Dinos/Arthropluera/Arthro_Character_BP_Aberrant.Arthro_Character_BP_Aberrant}}
+{{Id creature|Aberrant Baryonyx|Dinosaurs|Baryonyx|Baryonyx_Character_BP_Aberrant_C|PrimalEarth/Dinos/Baryonyx/Baryonyx_Character_BP_Aberrant.Baryonyx_Character_BP_Aberrant}}
+{{Id creature|Aberrant Beelzebufo|Reptiles|Toad|Toad_Character_BP_Aberrant_C|PrimalEarth/Dinos/Toad/Toad_Character_BP_Aberrant.Toad_Character_BP_Aberrant}}
+{{Id creature|Aberrant Carbonemys|Reptiles|Turtle|Turtle_Character_BP_Aberrant_C|PrimalEarth/Dinos/Turtle/Turtle_Character_BP_Aberrant.Turtle_Character_BP_Aberrant}}
+{{Id creature|Aberrant Carnotaurus|Dinosaurs|Carno|Carno_Character_BP_Aberrant_C|PrimalEarth/Dinos/Carno/Carno_Character_BP_Aberrant.Carno_Character_BP_Aberrant}}
+{{Id creature|Aberrant Cnidaria|Invertebrates|Cnidaria|Cnidaria_Character_BP_Aberrant_C|PrimalEarth/Dinos/Cnidaria/Cnidaria_Character_BP_Aberrant.Cnidaria_Character_BP_Aberrant}}
+{{Id creature|Aberrant Coelacanth|Fish|Coel|Coel_Character_BP_Aberrant_C|PrimalEarth/Dinos/Coelacanth/Coel_Character_BP_Aberrant.Coel_Character_BP_Aberrant}}
+{{Id creature|Aberrant Dimetrodon|Dinosaurs|Dimetro|Dimetro_Character_BP_Aberrant_C|PrimalEarth/Dinos/Dimetrodon/Dimetro_Character_BP_Aberrant.Dimetro_Character_BP_Aberrant}}
+{{Id creature|Aberrant Dimorphodon|Dinosaurs|Dimorph|Dimorph_Character_BP_Aberrant_C|PrimalEarth/Dinos/Dimorphodon/Dimorph_Character_BP_Aberrant.Dimorph_Character_BP_Aberrant}}
+{{Id creature|Aberrant Diplocaulus|Amphibians|Diplocaulus|Diplocaulus_Character_BP_Aberrant_C|PrimalEarth/Dinos/Diplocaulus/Diplocaulus_Character_BP_Aberrant.Diplocaulus_Character_BP_Aberrant}}
+{{Id creature|Aberrant Diplodocus|Dinosaurs|Diplo|Diplodocus_Character_BP_Aberrant_C|PrimalEarth/Dinos/Diplodocus/Diplodocus_Character_BP_Aberrant.Diplodocus_Character_BP_Aberrant}}
+{{Id creature|Aberrant Dire Bear|Mammals|Direbear|Direbear_Character_BP_Aberrant_C|PrimalEarth/Dinos/Direbear/Direbear_Character_BP_Aberrant.Direbear_Character_BP_Aberrant}}
+{{Id creature|Aberrant Dodo|Birds|Dodo|Dodo_Character_BP_Aberrant_C|PrimalEarth/Dinos/Dodo/Dodo_Character_BP_Aberrant.Dodo_Character_BP_Aberrant}}
+{{Id creature|Aberrant Doedicurus|Dinosaurs|Doed|Doed_Character_BP_Aberrant_C|PrimalEarth/Dinos/Doedicurus/Doed_Character_BP_Aberrant.Doed_Character_BP_Aberrant}}
+{{Id creature|Aberrant Dung Beetle|Invertebrates|Beetle|DungBeetle_Character_BP_Aberrant_C|PrimalEarth/Dinos/DungBeetle/DungBeetle_Character_BP_Aberrant.DungBeetle_Character_BP_Aberrant}}
+{{Id creature|Aberrant Electrophorus|Fish|Eel|Eel_Character_BP_Aberrant_C|PrimalEarth/Dinos/Eel/Eel_Character_BP_Aberrant.Eel_Character_BP_Aberrant}}
+{{Id creature|Aberrant Equus|Mammals|Equus|Equus_Character_BP_Aberrant_C|PrimalEarth/Dinos/Equus/Equus_Character_BP_Aberrant.Equus_Character_BP_Aberrant}}
+{{Id creature|Aberrant Fasolasuchus|Reptiles|Fasola|Fasola_Character_BP_Aberrant_C|ASA/Dinos/Fasolasuchus/Fasola_Character_BP_Aberrant.Fasola_Character_BP_Aberrant}}
+{{Id creature|Aberrant Gigantopithecus|Mammals|Bigfoot|Bigfoot_Character_BP_Aberrant_C|PrimalEarth/Dinos/Bigfoot/Bigfoot_Character_BP_Aberrant.Bigfoot_Character_BP_Aberrant}}
+{{Id creature|Aberrant Gigantoraptor|Dinosaurs|Gigantoraptor|Gigantoraptor_Character_BP_Aberrant_C|ASA/Dinos/Gigantoraptor/Gigantoraptor_Character_BP_Aberrant.Gigantoraptor_Character_BP_Aberrant}}
+{{Id creature|Aberrant Iguanodon|Dinosaurs|Iguanodon|Iguanodon_Character_BP_Aberrant_C|PrimalEarth/Dinos/Iguanodon/Iguanodon_Character_BP_Aberrant.Iguanodon_Character_BP_Aberrant}}
+{{Id creature|Aberrant Lystrosaurus|Dinosaurs|Lystro|Lystro_Character_BP_Aberrant_C|PrimalEarth/Dinos/Lystrosaurus/Lystro_Character_BP_Aberrant.Lystro_Character_BP_Aberrant}}
+{{Id creature|Aberrant Manta|Fish|Manta|Manta_Character_BP_Aberrant_C|PrimalEarth/Dinos/Manta/Manta_Character_BP_Aberrant.Manta_Character_BP_Aberrant}}
+{{Id creature|Aberrant Megalania|Reptiles|Megalania|Megalania_Character_BP_Aberrant_C|PrimalEarth/Dinos/Megalania/Megalania_Character_BP_Aberrant.Megalania_Character_BP_Aberrant}}
+{{Id creature|Aberrant Megalosaurus|Dinosaurs|Megalosaurus|Megalosaurus_Character_BP_Aberrant_C|PrimalEarth/Dinos/Megalosaurus/Megalosaurus_Character_BP_Aberrant.Megalosaurus_Character_BP_Aberrant}}
+{{Id creature|Aberrant Meganeura|Invertebrates|Dragonfly|Dragonfly_Character_BP_Aberrant_C|PrimalEarth/Dinos/Dragonfly/Dragonfly_Character_BP_Aberrant.Dragonfly_Character_BP_Aberrant}}
+{{Id creature|Aberrant Moschops|Synapsids|Moschops|Moschops_Character_BP_Aberrant_C|PrimalEarth/Dinos/Moschops/Moschops_Character_BP_Aberrant.Moschops_Character_BP_Aberrant}}
+{{Id creature|Aberrant Otter|Mammals|Otter|Otter_Character_BP_Aberrant_C|PrimalEarth/Dinos/Otter/Otter_Character_BP_Aberrant.Otter_Character_BP_Aberrant}}
+{{Id creature|Aberrant Oviraptor|Dinosaurs|Oviraptor|Oviraptor_Character_BP_Aberrant_C|PrimalEarth/Dinos/Oviraptor/Oviraptor_Character_BP_Aberrant.Oviraptor_Character_BP_Aberrant}}
+{{Id creature|Aberrant Ovis|Mammals|Sheep|Sheep_Character_BP_Aberrant_C|PrimalEarth/Dinos/Sheep/Sheep_Character_BP_Aberrant.Sheep_Character_BP_Aberrant}}
+{{Id creature|Aberrant Paraceratherium|Mammals|Paracer|Paracer_Character_BP_Aberrant_C|PrimalEarth/Dinos/Paraceratherium/Paracer_Character_BP_Aberrant.Paracer_Character_BP_Aberrant}}
+{{Id creature|Aberrant Parasaur|Dinosaurs|Para|Para_Character_BP_Aberrant_C|PrimalEarth/Dinos/Para/Para_Character_BP_Aberrant.Para_Character_BP_Aberrant}}
+{{Id creature|Aberrant Piranha|Fish|Piranha|Piranha_Character_BP_Aberrant_C|PrimalEarth/Dinos/Piranha/Piranha_Character_BP_Aberrant.Piranha_Character_BP_Aberrant}}
+{{Id creature|Aberrant Pulmonoscorpius|Invertebrates|Scorpion|Scorpion_Character_BP_Aberrant_C|PrimalEarth/Dinos/Scorpion/Scorpion_Character_BP_Aberrant.Scorpion_Character_BP_Aberrant}}
+{{Id creature|Aberrant Purlovia|Synapsids|Purlovia|Purlovia_Character_BP_Aberrant_C|PrimalEarth/Dinos/Purlovia/Purlovia_Character_BP_Aberrant.Purlovia_Character_BP_Aberrant}}
+{{Id creature|Aberrant Raptor|Dinosaurs|Raptor|Raptor_Character_BP_Aberrant_C|PrimalEarth/Dinos/Raptor/Raptor_Character_BP_Aberrant.Raptor_Character_BP_Aberrant}}
+{{Id creature|Aberrant Sabertooth Salmon|Fish|Salmon|Salmon_Character_Aberrant_C|PrimalEarth/Dinos/Salmon/Salmon_Character_Aberrant.Salmon_Character_Aberrant}}
+{{Id creature|Aberrant Sarco|Reptiles|Sarco|Sarco_Character_BP_Aberrant_C|PrimalEarth/Dinos/Sarco/Sarco_Character_BP_Aberrant.Sarco_Character_BP_Aberrant}}
+{{Id creature|Aberrant Spino|Dinosaurs|Spino|Spino_Character_BP_Aberrant_C|PrimalEarth/Dinos/Spino/Spino_Character_BP_Aberrant.Spino_Character_BP_Aberrant}}
+{{Id creature|Aberrant Stegosaurus|Dinosaurs|Stego|Stego_Character_BP_Aberrant_C|PrimalEarth/Dinos/Stego/Stego_Character_BP_Aberrant.Stego_Character_BP_Aberrant}}
+{{Id creature|Aberrant Titanoboa|Reptiles|Titanboa|BoaFrill_Character_BP_Aberrant_C|PrimalEarth/Dinos/BoaFrill/BoaFrill_Character_BP_Aberrant.BoaFrill_Character_BP_Aberrant}}
+{{Id creature|Aberrant Triceratops|Dinosaurs|Trike|Trike_Character_BP_Aberrant_C|PrimalEarth/Dinos/Trike/Trike_Character_BP_Aberrant.Trike_Character_BP_Aberrant}}
+{{Id creature|Aberrant Trilobite|Invertebrates|Trilobite|Trilobite_Character_Aberrant_C|PrimalEarth/Dinos/Trilobite/Trilobite_Character_Aberrant.Trilobite_Character_Aberrant}}
+{{Id creature|Alpha Basilisk|Alpha Creatures|Elite Basilisk|MegaBasilisk_Character_BP_C|Aberration/Dinos/Basilisk/MegaBasilisk_Character_BP.MegaBasilisk_Character_BP}}
+{{Id creature|Alpha Karkinos|Alpha Creatures|Elite CaveCrab|MegaCrab_Character_BP_C|Aberration/Dinos/Crab/MegaCrab_Character_BP.MegaCrab_Character_BP}}
+{{Id creature|Alpha Surface Reaper King|Alpha Creatures|Elite Xenomorph|MegaXenomorph_Character_BP_Male_Surface_C|Aberration/Dinos/Nameless/MegaXenomorph_Character_BP_Male_Surface.MegaXenomorph_Character_BP_Male_Surface}}
+{{Id creature|Basilisk|Fantasy Creatures|Basilisk|Basilisk_Character_BP_C|Aberration/Dinos/Basilisk/Basilisk_Character_BP.Basilisk_Character_BP}}
+{{Id creature|Basilisk Ghost|Event Creatures|Basilisk|Ghost_Basilisk_Character_BP_C|Aberration/Dinos/Basilisk/Ghost_Basilisk_Character_BP.Ghost_Basilisk_Character_BP}}
+{{Id creature|Bulbdog|Fantasy Creatures|Pug|LanternPug_Character_BP_C|Aberration/Dinos/LanternPug/LanternPug_Character_BP.LanternPug_Character_BP}}
+{{Id creature|Bulbdog Ghost|Event Creatures|Pug|Ghost_LanternPug_Character_BP_C|Aberration/Dinos/LanternPug/Ghost_LanternPug_Character_BP.Ghost_LanternPug_Character_BP}}
+{{Id creature|Cosmo|Invertebrates|JumpingSpider|JumpingSpider_Character_BP_C|Packs/Steampunk/Dinos/JumpingSpider/JumpingSpider_Character_BP.JumpingSpider_Character_BP}}
+{{Id creature|Featherlight|Fantasy Creatures|Lantern Bird|LanternBird_Character_BP_C|Aberration/Dinos/LanternBird/LanternBird_Character_BP.LanternBird_Character_BP}}
+{{Id creature|Glowbug|Fantasy Creatures|Lightbug|Lightbug_Character_BaseBP_C|Aberration/Dinos/Lightbug/Lightbug_Character_BaseBP.Lightbug_Character_BaseBP}}
+{{Id creature|Glowtail|Fantasy Creatures|Lantern Lizard|LanternLizard_Character_BP_C|Aberration/Dinos/LanternLizard/LanternLizard_Character_BP.LanternLizard_Character_BP}}
+{{Id creature|Karkinos|Fantasy Creatures|CaveCrab|Crab_Character_BP_C|Aberration/Dinos/Crab/Crab_Character_BP.Crab_Character_BP}}
+{{Id creature|Lamprey|Fish|Lamprey|Lamprey_Character_C|Aberration/Dinos/Lamprey/Lamprey_Character.Lamprey_Character}}
+{{Id creature|Nameless|Fantasy Creatures|Chupacabra|ChupaCabra_Character_BP_C|Aberration/Dinos/ChupaCabra/ChupaCabra_Character_BP.ChupaCabra_Character_BP}}
+{{Id creature|Ravager|Fantasy Creatures|CaveWolf|CaveWolf_Character_BP_C|Aberration/Dinos/CaveWolf/CaveWolf_Character_BP.CaveWolf_Character_BP}}
+{{Id creature|Reaper King|Fantasy Creatures|Xenomorph|Xenomorph_Character_BP_Male_C|Aberration/Dinos/Nameless/Xenomorph_Character_BP_Male.Xenomorph_Character_BP_Male}}
+{{Id creature|Reaper King (Tamed)|Fantasy Creatures|Xenomorph|Xenomorph_Character_BP_Male_Tamed_C|Aberration/Dinos/Nameless/Xenomorph_Character_BP_Male_Tamed.Xenomorph_Character_BP_Male_Tamed}}
+{{Id creature|Reaper Queen|Fantasy Creatures|Xenomorph|Xenomorph_Character_BP_Female_C|Aberration/Dinos/Nameless/Xenomorph_Character_BP_Female.Xenomorph_Character_BP_Female}}
+{{Id creature|Rock Drake|Fantasy Creatures|RockDrake|RockDrake_Character_BP_C|Aberration/Dinos/RockDrake/RockDrake_Character_BP.RockDrake_Character_BP}}
+{{Id creature|Rockwell|Fantasy Creatures|Rockwell|Rockwell_Character_BP_C|Aberration/Boss/Rockwell/Rockwell_Character_BP.Rockwell_Character_BP}}
+{{Id creature|Rockwell (Alpha)|Fantasy Creatures|Rockwell|Rockwell_Character_BP_Hard_C|Aberration/Boss/Rockwell/Rockwell_Character_BP_Hard.Rockwell_Character_BP_Hard}}
+{{Id creature|Rockwell (Beta)|Fantasy Creatures|Rockwell|Rockwell_Character_BP_Medium_C|Aberration/Boss/Rockwell/Rockwell_Character_BP_Medium.Rockwell_Character_BP_Medium}}
+{{Id creature|Rockwell (Gamma)|Fantasy Creatures|Rockwell|Rockwell_Character_BP_Easy_C|Aberration/Boss/Rockwell/Rockwell_Character_BP_Easy.Rockwell_Character_BP_Easy}}
+{{Id creature|Rockwell Tentacle|Fantasy Creatures|RockwellTentacle|RockwellTentacle_Character_BP_C|Aberration/Boss/RockwellTentacle/RockwellTentacle_Character_BP.RockwellTentacle_Character_BP}}
+{{Id creature|Rockwell Tentacle (Alpha)|Fantasy Creatures|RockwellTentacle|RockwellTentacle_Character_BP_Alpha_C|Aberration/Boss/RockwellTentacle/RockwellTentacle_Character_BP_Alpha.RockwellTentacle_Character_BP_Alpha}}
+{{Id creature|Rockwell Tentacle (Beta)|Fantasy Creatures|RockwellTentacle|RockwellTentacle_Character_BP_Beta_C|Aberration/Boss/RockwellTentacle/RockwellTentacle_Character_BP_Beta.RockwellTentacle_Character_BP_Beta}}
+{{Id creature|Rockwell Tentacle (Gamma)|Fantasy Creatures|RockwellTentacle|RockwellTentacle_Character_BP_Gamma_C|Aberration/Boss/RockwellTentacle/RockwellTentacle_Character_BP_Gamma.RockwellTentacle_Character_BP_Gamma}}
+{{Id creature|Roll Rat|Fantasy Creatures|MoleRat|MoleRat_Character_BP_C|Aberration/Dinos/MoleRat/MoleRat_Character_BP.MoleRat_Character_BP}}
+{{Id creature|Seeker|Fantasy Creatures|Seeker|Pteroteuthis_Char_BP_C|Aberration/Dinos/Pteroteuthis/Pteroteuthis_Char_BP.Pteroteuthis_Char_BP}}
+{{Id creature|Shinehorn|Fantasy Creatures|Lantern Goat|LanternGoat_Character_BP_C|Aberration/Dinos/LanternGoat/LanternGoat_Character_BP.LanternGoat_Character_BP}}
+{{Id creature|Surface Reaper King Ghost|Event Creatures|Xenomorph|Ghost_Xenomorph_Character_BP_Male_Surface_C|Aberration/Dinos/Nameless/Ghost_Xenomorph_Character_BP_Male_Surface.Ghost_Xenomorph_Character_BP_Male_Surface}}
+{{Id creature|Yi Ling|Dinosaurs|YiLing|YiLing_Character_BP_C|ASA/Dinos/YiLing/YiLing_Character_BP.YiLing_Character_BP}}
+|}
+
+=== Creatures of Extinction ===
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Alpha King Titan|Fantasy Creatures|KingTitanAlpha|KingKaiju_Character_BP_Alpha_C|Extinction/Dinos/KingKaiju/KingKaiju_Character_BP_Alpha.KingKaiju_Character_BP_Alpha}}
+{{Id creature|Armadoggo|Fantasy Creatures|Doggo|Doggo_Character_BP_C|Packs/Wasteland/Dinos/Doggo/Doggo_Character_BP.Doggo_Character_BP}}
+{{Id creature|Beta King Titan|Fantasy Creatures|King Titan|KingKaiju_Character_BP_Beta_C|Extinction/Dinos/KingKaiju/KingKaiju_Character_BP_Beta.KingKaiju_Character_BP_Beta}}
+{{Id creature|Corrupted Arthropluera|Invertebrates|Arthro Corrupt|Arthro_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Arthropluera/Arthro_Character_BP_Corrupt.Arthro_Character_BP_Corrupt}}
+{{Id creature|Corrupted Carnotaurus|Dinosaurs|Carno Corrupt|Carno_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Carno/Carno_Character_BP_Corrupt.Carno_Character_BP_Corrupt}}
+{{Id creature|Corrupted Chalicotherium|Mammals|Chalico|Chalico_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Chalicotherium/Chalico_Character_BP_Corrupt.Chalico_Character_BP_Corrupt}}
+{{Id creature|Corrupted Dilophosaur|Dinosaurs|Dilo Corrupt|Dilo_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Dilo/Dilo_Character_BP_Corrupt.Dilo_Character_BP_Corrupt}}
+{{Id creature|Corrupted Dimorphodon|Dinosaurs|Dimorph Corrupt|Dimorph_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Dimorphodon/Dimorph_Character_BP_Corrupt.Dimorph_Character_BP_Corrupt}}
+{{Id creature|Corrupted Giganotosaurus|Dinosaurs|Gigant Corrupt|Gigant_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Giganotosaurus/Gigant_Character_BP_Corrupt.Gigant_Character_BP_Corrupt}}
+{{Id creature|Corrupted Paraceratherium|Mammals|Paracer|Paracer_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Paraceratherium/Paracer_Character_BP_Corrupt.Paracer_Character_BP_Corrupt}}
+{{Id creature|Corrupted Pteranodon|Dinosaurs|Ptera Corrupt|Ptero_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Ptero/Ptero_Character_BP_Corrupt.Ptero_Character_BP_Corrupt}}
+{{Id creature|Corrupted Raptor|Dinosaurs|Raptor Corrupt|Raptor_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Raptor/Raptor_Character_BP_Corrupt.Raptor_Character_BP_Corrupt}}
+{{Id creature|Corrupted Reaper King|Fantasy Creatures|Xenomorph Corrupt|Xenomorph_Character_BP_Male_Tamed_Corrupt_C|Extinction/Dinos/Corrupt/Nameless/Xenomorph_Character_BP_Male_Tamed_Corrupt.Xenomorph_Character_BP_Male_Tamed_Corrupt}}
+{{Id creature|Corrupted Rex|Dinosaurs|Rex Corrupt|Rex_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Rex/Rex_Character_BP_Corrupt.Rex_Character_BP_Corrupt}}
+{{Id creature|Corrupted Rock Drake|Fantasy Creatures|RockDrake Corrupt|RockDrake_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/RockDrake/RockDrake_Character_BP_Corrupt.RockDrake_Character_BP_Corrupt}}
+{{Id creature|Corrupted Spino|Dinosaurs|Spino Corrupt|Spino_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Spino/Spino_Character_BP_Corrupt.Spino_Character_BP_Corrupt}}
+{{Id creature|Corrupted Stegosaurus|Dinosaurs|Stego Corrupt|Stego_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Stego/Stego_Character_BP_Corrupt.Stego_Character_BP_Corrupt}}
+{{Id creature|Corrupted Triceratops|Dinosaurs|Trike|Trike_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Trike/Trike_Character_BP_Corrupt.Trike_Character_BP_Corrupt}}
+{{Id creature|Corrupted Wyvern|Fantasy Creatures|Wyvern|Wyvern_Character_BP_Fire_Corrupt_C|Extinction/Dinos/Corrupt/Wyvern/Wyvern_Character_BP_Fire_Corrupt.Wyvern_Character_BP_Fire_Corrupt}}
+{{Id creature|Defense Unit|Fantasy Creatures|EndTank|Defender_Character_BP_C|Extinction/Dinos/Tank/Defender_Character_BP.Defender_Character_BP}}
+{{Id creature|Desert Titan|Fantasy Creatures|DesertTitan|DesertKaiju_Character_BP_C|Extinction/Dinos/DesertKaiju/DesertKaiju_Character_BP.DesertKaiju_Character_BP}}
+{{Id creature|Desert Titan Flock|Fantasy Creatures|Flock|DesertKaiju_FirstFlockChar_BP_C|Extinction/Dinos/DesertKaiju/DesertKaiju_FirstFlockChar_BP.DesertKaiju_FirstFlockChar_BP}}
+{{Id creature|Dreadnoughtus|Dinosaurs|Dreadnoughtus|Dreadnoughtus_Character_BP_C|ASA/Dinos/Dreadnoughtus/Dreadnoughtus_Character_BP.Dreadnoughtus_Character_BP}}
+{{Id creature|Enforcer|Fantasy Creatures|Enforcer|Enforcer_Character_BP_C|Extinction/Dinos/Enforcer/Enforcer_Character_BP.Enforcer_Character_BP}}
+{{Id creature|Enraged Corrupted Rex|Dinosaurs|Elite Rex Corrupt|MegaRex_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Rex/MegaRex_Character_BP_Corrupt.MegaRex_Character_BP_Corrupt}}
+{{Id creature|Enraged Triceratops|Dinosaurs|Trike|MegaTrike_Character_BP_Corrupt_C|Extinction/Dinos/Corrupt/Trike/MegaTrike_Character_BP_Corrupt.MegaTrike_Character_BP_Corrupt}}
+{{Id creature|Forest Titan|Fantasy Creatures|ForestTitan|ForestKaiju_Character_BP_C|Extinction/Dinos/ForestKaiju/ForestKaiju_Character_BP.ForestKaiju_Character_BP}}
+{{Id creature|Forest Wyvern|Fantasy Creatures|Wyvern|Wyvern_Character_BP_Fire_Minion_C|Extinction/Dinos/ForestKaiju/Minion/Wyvern_Character_BP_Fire_Minion.Wyvern_Character_BP_Fire_Minion}}
+{{Id creature|Gacha|Fantasy Creatures|Gacha|Gacha_Character_BP_C|Extinction/Dinos/Gacha/Gacha_Character_BP.Gacha_Character_BP}}
+{{Id creature|GachaClaus|Fantasy Creatures|Gacha|Gacha_Claus_Character_BP_C|Extinction/Dinos/Gacha/Gacha_Claus_Character_BP.Gacha_Claus_Character_BP}}
+{{Id creature|Gamma King Titan|Fantasy Creatures|King Titan|KingKaiju_Character_BP_C|Extinction/Dinos/KingKaiju/KingKaiju_Character_BP.KingKaiju_Character_BP}}
+{{Id creature|Gasbags|Fantasy Creatures|GasBags|GasBags_Character_BP_C|Extinction/Dinos/GasBag/GasBags_Character_BP.GasBags_Character_BP}}
+{{Id creature|Ice Titan|Fantasy Creatures|IceTitan|IceKaiju_Character_BP_C|Extinction/Dinos/IceKaiju/IceKaiju_Character_BP.IceKaiju_Character_BP}}
+{{Id creature|Managarmr|Fantasy Creatures|Managarmr|IceJumper_Character_BP_C|Extinction/Dinos/IceJumper/IceJumper_Character_BP.IceJumper_Character_BP}}
+{{Id creature|Mega Mek|Fantasy Creatures|MegaMek|MegaMek_Character_BP_C|Extinction/Dinos/Mek/MegaMek_Character_BP.MegaMek_Character_BP}}
+{{Id creature|Mek|Fantasy Creatures|Mek|Mek_Character_BP_C|Extinction/Dinos/Mek/Mek_Character_BP.Mek_Character_BP}}
+{{Id creature|Scout|Fantasy Creatures|Scout|Scout_Character_BP_C|Extinction/Dinos/Scout/Scout_Character_BP.Scout_Character_BP}}
+{{Id creature|Snow Owl|Birds|Owl|Owl_Character_BP_C|Extinction/Dinos/Owl/Owl_Character_BP.Owl_Character_BP}}
+{{Id creature|Snow Owl Ghost|Event Creatures|Owl|Ghost_Owl_Character_BP_C|Extinction/Dinos/Owl/Ghost_Owl_Character_BP.Ghost_Owl_Character_BP}}
+{{Id creature|Velonasaur|Fantasy Creatures|Velonasaur|Spindles_Character_BP_C|Extinction/Dinos/Spindles/Spindles_Character_BP.Spindles_Character_BP}}
+|}
+
+=== Creatures of Valguero ===
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Chalk Golem|Fantasy Creatures|RockElemental|ChalkGolem_Character_BP_C|Mods/Valguero/Assets/Dinos/RockGolem/ChalkGolem/ChalkGolem_Character_BP.ChalkGolem_Character_BP}}
+{{Id creature|Deinonychus|Dinosaurs|Deinonychus|Deinonychus_Character_BP_C|PrimalEarth/Dinos/Raptor/Uberraptor/Deinonychus_Character_BP.Deinonychus_Character_BP}}
+{{Id creature|Ice Golem|Fantasy Creatures|RockElemental|IceGolem_Character_BP_C|PrimalEarth/Dinos/IceGolem/IceGolem_Character_BP.IceGolem_Character_BP}}
+{{Id creature|Megaraptor|Dinosaurs|Megaraptor|ValMegaraptor_Character_BP_C|ASA/Dinos/Megaraptor/ValMegaraptor_Character_BP.ValMegaraptor_Character_BP}}
+|}
+
+=== Creatures of Genesis: Part 1 ===
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Alpha Corrupted Master Controller|Bosses||VRMainBoss_Character_Hard_C|Genesis/Dinos/VRMainBoss/VRMainBoss_Character_Hard.VRMainBoss_Character_Hard}}
+{{Id creature|Alpha Moeder, Master of the Ocean|Bosses|EelBoss|EelBoss_Character_BP_Hard_C|Genesis/Dinos/EelBoss/EelBoss_Character_BP_Hard.EelBoss_Character_BP_Hard}}
+{{Id creature|Alpha X-Triceratops|Alpha Creatures|Trike|Volcano_Trike_Character_BP_Retrieve_Alpha_C|Genesis/Dinos/MissionVariants/Retrieve/Volcanic/Volcano_Trike_Character_BP_Retrieve_Alpha.Volcano_Trike_Character_BP_Retrieve_Alpha}}
+{{Id creature|Astrocetus|Fantasy Creatures|Space Whale|SpaceWhale_Character_BP_C|Genesis/Dinos/SpaceWhale/SpaceWhale_Character_BP.SpaceWhale_Character_BP}}
+{{Id creature|Beta Corrupted Master Controller|Bosses||VRMainBoss_Character_Medium_C|Genesis/Dinos/VRMainBoss/VRMainBoss_Character_Medium.VRMainBoss_Character_Medium}}
+{{Id creature|Beta Moeder, Master of the Ocean|Bosses|EelBoss|EelBoss_Character_BP_Medium_C|Genesis/Dinos/EelBoss/EelBoss_Character_BP_Medium.EelBoss_Character_BP_Medium}}
+{{Id creature|Bloodstalker|Fantasy Creatures|Bloodstalker|BogSpider_Character_BP_C|Genesis/Dinos/BogSpider/BogSpider_Character_BP.BogSpider_Character_BP}}
+{{Id creature|Brute Araneo|Brute Creatures|Spider|SpiderS_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Bog/SpiderS_Character_BP_Hunt.SpiderS_Character_BP_Hunt}}
+{{Id creature|Brute Astrocetus|Brute Creatures|Space Whale|SpaceWhale_Character_BP_Brute_C|Genesis/Dinos/MissionVariants/Hunt/Lunar/SpaceWhale_Character_BP_Brute.SpaceWhale_Character_BP_Brute}}
+{{Id creature|Brute Basilosaurus|Brute Creatures|Basilosaurus|Basilosaurus_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Ocean/Basilosaurus_Character_BP_Hunt.Basilosaurus_Character_BP_Hunt}}
+{{Id creature|Brute Bloodstalker|Brute Creatures|Bloodstalker|BogSpider_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Bog/BogSpider_Character_BP_Hunt.BogSpider_Character_BP_Hunt}}
+{{Id creature|Brute Ferox|Brute Creatures|Bigly|Shapeshifter_Large_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Arctic/Shapeshifter_Large_Character_BP_Hunt.Shapeshifter_Large_Character_BP_Hunt}}
+{{Id creature|Brute Fire Wyvern|Brute Creatures|Wyvern|Wyvern_Character_BP_Fire_GauntletBoss_C|Genesis/Dinos/MissionVariants/Gauntlet/Volcanic/Wyvern_Character_BP_Fire_GauntletBoss.Wyvern_Character_BP_Fire_GauntletBoss}}
+{{Id creature|Brute Leedsichthys|Brute Creatures|Leedsichthys|Leedsichthys_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Ocean/Leedsichthys_Character_BP_Hunt.Leedsichthys_Character_BP_Hunt}}
+{{Id creature|Brute Magmasaur|Brute Creatures|LavaLizard|Cherufe_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Volcanic/Cherufe_Character_BP_Hunt.Cherufe_Character_BP_Hunt}}
+{{Id creature|Brute Malfunctioned Tek Giganotosaurus|Brute Creatures|Gigant|BionicGigant_Character_BP_Malfunctioned_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Lunar/BionicGigant_Character_BP_Malfunctioned_Hunt.BionicGigant_Character_BP_Malfunctioned_Hunt}}
+{{Id creature|Brute Malfunctioned Tek Rex|Brute Creatures|Rex|BionicRex_Character_BP_Malfunctioned_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Lunar/BionicRex_Character_BP_Malfunctioned_Hunt.BionicRex_Character_BP_Malfunctioned_Hunt}}
+{{Id creature|Brute Mammoth|Brute Creatures|Mammoth|Mammoth_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Arctic/Mammoth_Character_BP_Hunt.Mammoth_Character_BP_Hunt}}
+{{Id creature|Brute Megaloceros|Brute Creatures|Stag|Stag_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Arctic/Stag_Character_BP_Hunt.Stag_Character_BP_Hunt}}
+{{Id creature|Brute Plesiosaur|Brute Creatures|Plesiosaur|Plesiosaur_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Ocean/Plesiosaur_Character_BP_Hunt.Plesiosaur_Character_BP_Hunt}}
+{{Id creature|Brute Reaper King|Brute Creatures|Xenomorph|Xenomorph_Character_BP_Male_InitialBuryOnly_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Lunar/Xenomorph_Character_BP_Male_InitialBuryOnly_Hunt.Xenomorph_Character_BP_Male_InitialBuryOnly_Hunt}}
+{{Id creature|Brute Sarco|Brute Creatures|Sarco|Sarco_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Bog/Sarco_Character_BP_Hunt.Sarco_Character_BP_Hunt}}
+{{Id creature|Brute Seeker|Brute Creatures|Seeker|Pteroteuthis_Char_BP_HuntFollower_C|Genesis/Dinos/MissionVariants/Hunt/Lunar/Pteroteuthis_Char_BP_HuntFollower.Pteroteuthis_Char_BP_HuntFollower}}
+{{Id creature|Brute Tusoteuthis|Brute Creatures|Tusoteuthis|Tusoteuthis_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Ocean/Tusoteuthis_Character_BP_Hunt.Tusoteuthis_Character_BP_Hunt}}
+{{Id creature|Brute X-Allosaurus|Brute Creatures|Allo|Volcano_Allo_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Volcanic/Volcano_Allo_Character_BP_Hunt.Volcano_Allo_Character_BP_Hunt}}
+{{Id creature|Brute X-Megalodon|Brute Creatures|Mega|Ocean_Megalodon_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Ocean/Ocean_Megalodon_Character_BP_Hunt.Ocean_Megalodon_Character_BP_Hunt}}
+{{Id creature|Brute X-Mosasaurus|Brute Creatures|Mosasaur|Ocean_Mosa_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Ocean/Ocean_Mosa_Character_BP_Hunt.Ocean_Mosa_Character_BP_Hunt}}
+{{Id creature|Brute X-Raptor|Brute Creatures|Raptor|Bog_Raptor_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Bog/Bog_Raptor_Character_BP_Hunt.Bog_Raptor_Character_BP_Hunt}}
+{{Id creature|Brute X-Rex|Brute Creatures|Rex|Volcano_Rex_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Volcanic/Volcano_Rex_Character_BP_Hunt.Volcano_Rex_Character_BP_Hunt}}
+{{Id creature|Brute X-Rock Elemental|Brute Creatures|RockElemental|Volcano_Golem_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Volcanic/Volcano_Golem_Character_BP_Hunt.Volcano_Golem_Character_BP_Hunt}}
+{{Id creature|Brute X-Spino|Brute Creatures|Spino|Bog_Spino_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Bog/Bog_Spino_Character_BP_Hunt.Bog_Spino_Character_BP_Hunt}}
+{{Id creature|Brute X-Yutyrannus|Brute Creatures|Yutyrannus|Snow_Yutyrannus_Character_BP_Hunt_C|Genesis/Dinos/MissionVariants/Hunt/Arctic/Snow_Yutyrannus_Character_BP_Hunt.Snow_Yutyrannus_Character_BP_Hunt}}
+{{Id creature|Corrupted Avatar|Mammals|?|Bot_Character_BP_C|Genesis/Dinos/Bots/Bot_Character_BP.Bot_Character_BP}}
+{{Id creature|Eel Minion|Fantasy Creatures||EelMinion_Character_BP_Easy_C|Genesis/Dinos/EelBoss/EelMinion_Character_BP_Easy.EelMinion_Character_BP_Easy}}
+{{Id creature|Gamma Corrupted Master Controller|Bosses||VRMainBoss_Character_Easy_C|Genesis/Dinos/VRMainBoss/VRMainBoss_Character_Easy.VRMainBoss_Character_Easy}}
+{{Id creature|Gamma Moeder, Master of the Ocean|Bosses|EelBoss|EelBoss_Character_BP_Easy_C|Genesis/Dinos/EelBoss/EelBoss_Character_BP_Easy.EelBoss_Character_BP_Easy}}
+{{Id creature|Golden Striped Brute Megalodon|Brute Creatures|Mega|Ocean_Megalodon_Character_BP_Retrieve_Brute_C|Genesis/Dinos/MissionVariants/Retrieve/Ocean/Ocean_Megalodon_Character_BP_Retrieve_Brute.Ocean_Megalodon_Character_BP_Retrieve_Brute}}
+{{Id creature|Golden Striped Megalodon|X-Creatures|Mega|Ocean_Megalodon_Character_BP_Retrieve_C|Genesis/Dinos/MissionVariants/Retrieve/Ocean/Ocean_Megalodon_Character_BP_Retrieve.Ocean_Megalodon_Character_BP_Retrieve}}
+{{Id creature|Golden Striped Megalodon|X-Creatures|Mega|Ocean_Megalodon_Character_BP_Retrieve_C|Genesis/Dinos/MissionVariants/Retrieve/Ocean/Ocean_Megalodon_Character_BP_Retrieve.Ocean_Megalodon_Character_BP_Retrieve}}
+{{Id creature|Hover Skiff|Vehicles|Hover Skiff|TekHoverSkiff_Character_BP_C|Genesis/Dinos/TekHoverSkiff/TekHoverSkiff_Character_BP.TekHoverSkiff_Character_BP}}
+{{Id creature|Ferox (Large)|Fantasy Creatures|Bigly|Shapeshifter_Large_Character_BP_C|Genesis/Dinos/Shapeshifter/Shapeshifter_Large/Shapeshifter_Large_Character_BP.Shapeshifter_Large_Character_BP}}
+{{Id creature|Ferox|Fantasy Creatures|Gremlin|Shapeshifter_Small_Character_BP_C|Genesis/Dinos/Shapeshifter/Shapeshifter_Small/Shapeshifter_Small_Character_BP.Shapeshifter_Small_Character_BP}}
+{{Id creature|Injured Brute Reaper King|Brute Creatures|Xenomorph|Xenomorph_Character_BP_Male_InitialBuryOnly_Brute_Retrieve_C|Genesis/Dinos/MissionVariants/Retrieve/Lunar/Xenomorph_Character_BP_Male_InitialBuryOnly_Brute_Retrieve.Xenomorph_Character_BP_Male_InitialBuryOnly_Brute_Retrieve}}
+{{Id creature|Insect Swarm|Fantasy Creatures|InsectSwarm|InsectSwarmChar_BP_C|Genesis/Dinos/Swarms/InsectSwarmChar_BP.InsectSwarmChar_BP}}
+{{Id creature|Magmasaur|Fantasy Creatures|LavaLizard|Cherufe_Character_BP_C|Genesis/Dinos/Cherufe/Cherufe_Character_BP.Cherufe_Character_BP}}
+{{Id creature|Malfunctioned Tek Giganotosaurus|Malfunctioned Tek Creatures|Gigant|BionicGigant_Character_BP_Malfunctioned_Gauntlet_C|Genesis/Dinos/MissionVariants/Gauntlet/Lunar/BionicGigant_Character_BP_Malfunctioned_Gauntlet.BionicGigant_Character_BP_Malfunctioned_Gauntlet}}
+{{Id creature|Malfunctioned Tek Giganotosaurus|Malfunctioned Tek Creatures|Gigant|BionicGigant_Character_BP_Malfunctioned_C|PrimalEarth/Dinos/Giganotosaurus/BionicGigant_Character_BP_Malfunctioned.BionicGigant_Character_BP_Malfunctioned}}
+{{Id creature|Malfunctioned Tek Parasaur|Malfunctioned Tek Creatures|Para|BionicPara_Character_BP_Malfunctioned_C|PrimalEarth/Dinos/Para/BionicPara_Character_BP_Malfunctioned.BionicPara_Character_BP_Malfunctioned}}
+{{Id creature|Malfunctioned Tek Quetzal|Malfunctioned Tek Creatures|Quetz|BionicQuetz_Character_BP_Malfunctioned_C|PrimalEarth/Dinos/Quetzalcoatlus/BionicQuetz_Character_BP_Malfunctioned.BionicQuetz_Character_BP_Malfunctioned}}
+{{Id creature|Malfunctioned Tek Raptor|Malfunctioned Tek Creatures|Raptor|BionicRaptor_Character_BP_Malfunctioned_C|PrimalEarth/Dinos/Raptor/BionicRaptor_Character_BP_Malfunctioned.BionicRaptor_Character_BP_Malfunctioned}}
+{{Id creature|Malfunctioned Tek Rex|Malfunctioned Tek Creatures|Rex|BionicRex_Character_BP_Malfunctioned_C|PrimalEarth/Dinos/Rex/BionicRex_Character_BP_Malfunctioned.BionicRex_Character_BP_Malfunctioned}}
+{{Id creature|Malfunctioned Tek Stegosaurus|Malfunctioned Tek Creatures|Stego|BionicStego_Character_BP_Malfunctioned_C|PrimalEarth/Dinos/Stego/BionicStego_Character_BP_Malfunctioned.BionicStego_Character_BP_Malfunctioned}}
+{{Id creature|Malfunctioned Tek Triceratops|Malfunctioned Tek Creatures|Trike|BionicTrike_Character_BP_Malfunctioned_C|PrimalEarth/Dinos/Trike/BionicTrike_Character_BP_Malfunctioned.BionicTrike_Character_BP_Malfunctioned}}
+{{Id creature|Megachelon|Fantasy Creatures|GiantTurtle|GiantTurtle_Character_BP_C|Genesis/Dinos/GiantTurtle/GiantTurtle_Character_BP.GiantTurtle_Character_BP}}
+{{Id creature|Parakeet Fish School|Fantasy Creatures|Swarm|MicrobeSwarmChar_BP_C|Genesis/Dinos/Swarms/MicrobeSwarmChar_BP.MicrobeSwarmChar_BP}}
+{{Id creature|Reaper Prince|Fantasy Creatures|Xenomorph|Xenomorph_Character_BP_Male_InitialBuryOnly_Adolescent_C|Aberration/Dinos/Nameless/Xenomorph_Character_BP_Male_InitialBuryOnly_Adolescent.Xenomorph_Character_BP_Male_InitialBuryOnly_Adolescent}}
+{{Id creature|Tek Giganotosaurus|Tek Creatures|Gigant|BionicGigant_Character_BP_C|PrimalEarth/Dinos/Giganotosaurus/BionicGigant_Character_BP.BionicGigant_Character_BP}}
+{{Id creature|Tek Triceratops|Tek Creatures|Trike|BionicTrike_Character_BP_C|PrimalEarth/Dinos/Trike/BionicTrike_Character_BP.BionicTrike_Character_BP}}
+{{Id creature|X-Allosaurus|X-Creatures|Allo|Volcano_Allo_Character_BP_C|Genesis/Dinos/BiomeVariants/Volcano_Allosaurus/Volcano_Allo_Character_BP.Volcano_Allo_Character_BP}}
+{{Id creature|X-Ankylosaurus|X-Creatures|Anky|Volcano_Ankylo_Character_BP_C|Genesis/Dinos/BiomeVariants/Volcano_Ankylosaurus/Volcano_Ankylo_Character_BP.Volcano_Ankylo_Character_BP}}
+{{Id creature|X-Argentavis|X-Creatures|Argent|Snow_Argent_Character_BP_C|Genesis/Dinos/BiomeVariants/Snow_Argentavis/Snow_Argent_Character_BP.Snow_Argent_Character_BP}}
+{{Id creature|X-Basilosaurus|X-Creatures|Basilosaurus|Ocean_Basilosaurus_Character_BP_C|Genesis/Dinos/BiomeVariants/Ocean_Basilosaurus/Ocean_Basilosaurus_Character_BP.Ocean_Basilosaurus_Character_BP}}
+{{Id creature|X-Dunkleosteus|X-Creatures|Dunkle|Ocean_Dunkle_Character_BP_C|Genesis/Dinos/BiomeVariants/Ocean_Dunkleosteus/Ocean_Dunkle_Character_BP.Ocean_Dunkle_Character_BP}}
+{{Id creature|X-Ichthyosaurus|X-Creatures|Dolphin|Ocean_Dolphin_Character_BP_C|Genesis/Dinos/BiomeVariants/Ocean_Dolphin/Ocean_Dolphin_Character_BP.Ocean_Dolphin_Character_BP}}
+{{Id creature|X-Megalodon|X-Creatures|Mega|Ocean_Megalodon_Character_BP_C|Genesis/Dinos/BiomeVariants/Ocean_Megalodon/Ocean_Megalodon_Character_BP.Ocean_Megalodon_Character_BP}}
+{{Id creature|X-Mosasaurus|X-Creatures|Mosasaur|Ocean_Mosa_Character_BP_C|Genesis/Dinos/BiomeVariants/Ocean_Mosasaurus/Ocean_Mosa_Character_BP.Ocean_Mosa_Character_BP}}
+{{Id creature|X-Otter|X-Creatures|Otter|Snow_Otter_Character_BP_C|Genesis/Dinos/BiomeVariants/Snow_Otter/Snow_Otter_Character_BP.Snow_Otter_Character_BP}}
+{{Id creature|X-Paraceratherium|X-Creatures|Paracer|Bog_Paracer_Character_BP_C|Genesis/Dinos/BiomeVariants/BogParaceratherium/Bog_Paracer_Character_BP.Bog_Paracer_Character_BP}}
+{{Id creature|X-Parasaur|X-Creatures|Para|Bog_Para_Character_BP_C|Genesis/Dinos/BiomeVariants/BogPara/Bog_Para_Character_BP.Bog_Para_Character_BP}}
+{{Id creature|X-Raptor|X-Creatures|Raptor|Bog_Raptor_Character_BP_C|Genesis/Dinos/BiomeVariants/Bog_Raptor/Bog_Raptor_Character_BP.Bog_Raptor_Character_BP}}
+{{Id creature|X-Rex|X-Creatures|Rex|Volcano_Rex_Character_BP_C|Genesis/Dinos/BiomeVariants/Volcano_Rex/Volcano_Rex_Character_BP.Volcano_Rex_Character_BP}}
+{{Id creature|X-Rock Elemental|X-Creatures|RockElemental|Volcano_Golem_Character_BP_C|Genesis/Dinos/BiomeVariants/Lava_Golem/Volcano_Golem_Character_BP.Volcano_Golem_Character_BP}}
+{{Id creature|X-Sabertooth|X-Creatures|Sabertooth|Snow_Saber_Character_BP_C|Genesis/Dinos/BiomeVariants/Snow_Saber/Snow_Saber_Character_BP.Snow_Saber_Character_BP}}
+{{Id creature|Rare X-Sabertooth Salmon|X-Creatures|RareSalmon|Rare_Lunar_Salmon_Character_BP_C|Genesis/Dinos/BiomeVariants/Lunar_Salmon/Rare_Lunar_Salmon_Character_BP.Rare_Lunar_Salmon_Character_BP}}
+{{Id creature|X-Sabertooth Salmon|X-Creatures|Salmon|Lunar_Salmon_Character_BP_C|Genesis/Dinos/BiomeVariants/Lunar_Salmon/Lunar_Salmon_Character_BP.Lunar_Salmon_Character_BP}}
+{{Id creature|X-Spino|X-Creatures|Spino|Bog_Spino_Character_BP_C|Genesis/Dinos/BiomeVariants/Bog_Spino/Bog_Spino_Character_BP.Bog_Spino_Character_BP}}
+{{Id creature|X-Tapejara|X-Creatures|Tapejara|Bog_Tapejara_Character_BP_C|Genesis/Dinos/BiomeVariants/Bog_Tapejara/Bog_Tapejara_Character_BP.Bog_Tapejara_Character_BP}}
+{{Id creature|X-Triceratops|X-Creatures|Trike|Volcano_Trike_Character_BP_C|Genesis/Dinos/BiomeVariants/Volcano_Trike/Volcano_Trike_Character_BP.Volcano_Trike_Character_BP}}
+{{Id creature|X-Woolly Rhino|X-Creatures|Rhino|Snow_Rhino_Character_BP_C|Genesis/Dinos/BiomeVariants/Snow_WoollyRhino/Snow_Rhino_Character_BP.Snow_Rhino_Character_BP}}
+{{Id creature|X-Yutyrannus|X-Creatures|Yutyrannus|Snow_Yutyrannus_Character_BP_C|Genesis/Dinos/BiomeVariants/Snow_Yutyrannus/Snow_Yutyrannus_Character_BP.Snow_Yutyrannus_Character_BP}}
+|}
+
+=== Creatures of Crystal Isles ===
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Alpha Blood Crystal Wyvern|Alpha Creatures|Wyvern|CrystalWyvern_Character_BP_Mega_C|PrimalEarth/Dinos/CrystalWyvern/CrystalWyvern_Character_BP_Mega.CrystalWyvern_Character_BP_Mega}}
+{{Id creature|Blood Crystal Wyvern|Fantasy Creatures|Wyvern|CrystalWyvern_Character_BP_Blood_C|PrimalEarth/Dinos/CrystalWyvern/CrystalWyvern_Character_BP_Blood.CrystalWyvern_Character_BP_Blood}}
+{{Id creature|Crystal Wyvern Queen (Gamma)|Bosses|Wyvern|CrystalWyvern_Character_BP_Boss_Easy_C|Mods/CrystalIsles/Assets/Dinos/CIBoss/CrystalWyvern_Character_BP_Boss_Easy.CrystalWyvern_Character_BP_Boss_Easy}}
+{{Id creature|Crystal Wyvern Queen (Beta)|Bosses|Wyvern|CrystalWyvern_Character_BP_Boss_Medium_C|Mods/CrystalIsles/Assets/Dinos/CIBoss/CrystalWyvern_Character_BP_Boss_Medium.CrystalWyvern_Character_BP_Boss_Medium}}
+{{Id creature|Crystal Wyvern Queen (Alpha)|Bosses|Wyvern|CrystalWyvern_Character_BP_Boss_Hard_C|Mods/CrystalIsles/Assets/Dinos/CIBoss/CrystalWyvern_Character_BP_Boss_Hard.CrystalWyvern_Character_BP_Boss_Hard}}
+{{Id creature|Ember Crystal Wyvern|Fantasy Creatures|Wyvern|CrystalWyvern_Character_BP_Ember_C|PrimalEarth/Dinos/CrystalWyvern/CrystalWyvern_Character_BP_Ember.CrystalWyvern_Character_BP_Ember}}
+{{Id creature|Giant Worker Bee|Invertebrates|Bee|HoneyBee_Character_BP_C|Mods/CrystalIsles/Assets/Dinos/HoneyBee/HoneyBee_Character_BP.HoneyBee_Character_BP}}
+{{Id creature|Tropeognathus|Reptiles|Tropeognathus|Tropeognathus_Character_BP_C|PrimalEarth/Dinos/Tropeognathus/Tropeognathus_Character_BP.Tropeognathus_Character_BP}}
+{{Id creature|Tropical Crystal Wyvern|Fantasy Creatures|Wyvern|CrystalWyvern_Character_BP_WS_C|PrimalEarth/Dinos/CrystalWyvern/CrystalWyvern_Character_BP_WS.CrystalWyvern_Character_BP_WS}}
+|}
+
+=== Creatures of Genesis: Part 2 ===
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Astrodelphis|Fantasy Creatures|Astrodelphis|SpaceDolphin_Character_BP_C|Genesis2/Dinos/SpaceDolphin/SpaceDolphin_Character_BP.SpaceDolphin_Character_BP}}
+{{Id creature|Maewing|Fantasy Creatures|Maewing|MilkGlider_Character_BP_C|Genesis2/Dinos/MilkGlider/MilkGlider_Character_BP.MilkGlider_Character_BP}}
+{{Id creature|Noglin|Fantasy Creatures|BrainSlug|BrainSlug_Character_BP_C|Genesis2/Dinos/BrainSlug/BrainSlug_Character_BP.BrainSlug_Character_BP}}
+{{Id creature|Shadowmane|Fantasy Creatures|Lionfish Lion|LionfishLion_Character_BP_C|Genesis2/Dinos/LionfishLion/LionfishLion_Character_BP.LionfishLion_Character_BP}}
+{{Id creature|Tek Stryder|Mechanical Creatures|TekStrider|TekStrider_Character_BP_C|Genesis2/Dinos/TekStrider/TekStrider_Character_BP.TekStrider_Character_BP}}
+{{Id creature|Voidwyrm|Mechanical Creatures|TekWyvern|TekWyvern_Character_BP_C|Genesis2/Dinos/TekWyvern/TekWyvern_Character_BP.TekWyvern_Character_BP}}
+{{Id creature|R-Allosaurus|R-Creatures|Allo|Allo_Character_BP_Rockwell_C|/Game/Genesis2/Dinos/BiomeVariants/Allo_Character_BP_Rockwell.Allo_Character_BP_Rockwell}}
+{{Id creature|R-Carnotaurus|R-Creatures|Carno|Carno_Character_BP_Rockwell_C|/Game/Genesis2/Dinos/BiomeVariants/Carno_Character_BP_Rockwell.Carno_Character_BP_Rockwell}}
+{{Id creature|R-Daeodon|R-Creatures|Daeodon|Daeodon_Character_BP_Eden_C|/Game/Genesis2/Dinos/BiomeVariants/Daeodon_Character_BP_Eden.Daeodon_Character_BP_Eden}}
+{{Id creature|R-Dilophosaur|R-Creatures|Dilo|Dilo_Character_BP_Rockwell_C|/Game/Genesis2/Dinos/BiomeVariants/Dilo_Character_BP_Rockwell.Dilo_Character_BP_Rockwell}}
+{{Id creature|R-Dire Bear|R-Creatures|Direbear|Direbear_Character_BP_Rockwell_C|/Game/Genesis2/Dinos/BiomeVariants/Direbear_Character_BP_Rockwell.Direbear_Character_BP_Rockwell}}
+{{Id creature|R-Direwolf|R-Creatures|Direwolf|Direwolf_Character_BP_Eden_C|/Game/Genesis2/Dinos/BiomeVariants/Direwolf_Character_BP_Eden.Direwolf_Character_BP_Eden}}
+{{Id creature|R-Equus|R-Creatures|Equus|Equus_Character_BP_Eden_C|/Game/Genesis2/Dinos/BiomeVariants/Equus_Character_BP_Eden.Equus_Character_BP_Eden}}
+{{Id creature|R-Gasbags|R-Creatures|GasBags|GasBags_Character_BP_Eden_C|/Game/Genesis2/Dinos/BiomeVariants/GasBags_Character_BP_Eden.GasBags_Character_BP_Eden}}
+{{Id creature|R-Giganotosaurus|R-Creatures|Gigant|Gigant_Character_BP_Rockwell_C|/Game/Genesis2/Dinos/BiomeVariants/Gigant_Character_BP_Rockwell.Gigant_Character_BP_Rockwell}}
+{{Id creature|R-Megatherium|R-Creatures|Megatherium|Megatherium_Character_BP_Eden_C|/Game/Genesis2/Dinos/BiomeVariants/Megatherium_Character_BP_Eden.Megatherium_Character_BP_Eden}}
+{{Id creature|R-Snow Owl|R-Creatures|Owl|Owl_Character_BP_Eden_C|/Game/Genesis2/Dinos/BiomeVariants/Owl_Character_BP_Eden.Owl_Character_BP_Eden}}
+{{Id creature|R-Parasaur|R-Creatures|Para|Para_Character_BP_Eden_C|/Game/Genesis2/Dinos/BiomeVariants/Para_Character_BP_Eden.Para_Character_BP_Eden}}
+{{Id creature|R-Procoptodon|R-Creatures|Kangaroo|Procoptodon_Character_BP_Eden_C|/Game/Genesis2/Dinos/BiomeVariants/Procoptodon_Character_BP_Eden.Procoptodon_Character_BP_Eden}}
+{{Id creature|R-Quetzal|R-Creatures|Quetz|Quetz_Character_BP_Rockwell_C|/Game/Genesis2/Dinos/BiomeVariants/Quetz_Character_BP_Rockwell.Quetz_Character_BP_Rockwell}}
+{{Id creature|R-Brontosaurus|R-Creatures|Bronto|Sauropod_Character_BP_Rockwell_C|/Game/Genesis2/Dinos/BiomeVariants/Sauropod_Character_BP_Rockwell.Sauropod_Character_BP_Rockwell}}
+{{Id creature|R-Velonasaur|R-Creatures|Velonasaur|Spindles_Character_BP_Rockwell_C|/Game/Genesis2/Dinos/BiomeVariants/Spindles_Character_BP_Rockwell.Spindles_Character_BP_Rockwell}}
+{{Id creature|R-Thylacoleo|R-Creatures|Thylacoleo|Thylacoleo_Character_BP_Eden_C|/Game/Genesis2/Dinos/BiomeVariants/Thylacoleo_Character_BP_Eden.Thylacoleo_Character_BP_Eden}}
+{{Id creature|R-Carbonemys|R-Creatures|Turtle|Turtle_Character_BP_Rockwell_C|/Game/Genesis2/Dinos/BiomeVariants/Turtle_Character_BP_Rockwell.Turtle_Character_BP_Rockwell}}
+{{Id creature|R-Reaper Queen|R-Creatures|Xenomorph|Xenomorph_Character_BP_Female_Gen2_C|/Game/Genesis2/Dinos/BiomeVariants/Xenomorph_Character_BP_Female_Gen2.Xenomorph_Character_BP_Female_Gen2}}
+{{Id creature|R-Reaper King|R-Creatures|Xenomorph|Xenomorph_Character_BP_Male_Gen2_C|/Game/Genesis2/Dinos/BiomeVariants/Xenomorph_Character_BP_Male_Gen2.Xenomorph_Character_BP_Male_Gen2}}
+{{Id creature|R-Reaper King (Tamed)|R-Creatures|Xenomorph|Xenomorph_Character_BP_Male_Tamed_Gen2_C|/Game/Genesis2/Dinos/BiomeVariants/Xenomorph_Character_BP_Male_Tamed_Gen2.Xenomorph_Character_BP_Male_Tamed_Gen2}}
+{{Id creature|Summoner|Fantasy Creatures|Summoner|Summoner_Character_BP_C|/Game/Genesis2/Dinos/Summoner/Summoner_Character_BP.Summoner_Character_BP}}
+{{Id creature|Macrophage|Fantasy Creatures|Macrophage|Macrophage_Swarm_Character_C|/Game/Genesis2/Dinos/Macrophage/Macrophage_Swarm_Character.Macrophage_Swarm_Character}}
+{{Id creature|Exo-Mek|Vehicles|Exosuit|Exosuit_Character_BP_C|/Game/Genesis2/Dinos/Exosuit/Exosuit_Character_BP.Exosuit_Character_BP}}
+{{Id creature|Rockwell Prime|Bosses|RockwellPrime|RockwellNode_Character_BP_Boss_C|/Game/Genesis2/Missions/ModularMission/FinalBattleAlt/Dinos/RockwellNode_Character_BP_Boss.RockwellNode_Character_BP_Boss}}
+{{Id creature|Rockwell Prime (Alpha)|Bosses|RockwellPrime|RockwellNode_Character_BP_Boss_Alpha_C|/Game/Genesis2/Missions/ModularMission/FinalBattleAlt/Difficulties/Alpha/RockwellNode_Character_BP_Boss_Alpha.RockwellNode_Character_BP_Boss_Alpha}}
+{{Id creature|Rockwell Prime (Beta)|Bosses|RockwellPrime|RockwellNode_Character_BP_Boss_Beta_C|/Game/Genesis2/Missions/ModularMission/FinalBattleAlt/Difficulties/Beta/RockwellNode_Character_BP_Boss_Beta.RockwellNode_Character_BP_Boss_Beta}}
+{{Id creature|Rockwell Prime (Gamma)|Bosses|RockwellPrime|RockwellNode_Character_BP_Boss_Gamma_C|/Game/Genesis2/Missions/ModularMission/FinalBattleAlt/Difficulties/Gamma/RockwellNode_Character_BP_Boss_Gamma.RockwellNode_Character_BP_Boss_Gamma}}
+
+{{Id creature|Rockwell Node|Bosses|RockwellPrime|RockwellNode_Character_BP_FinalFight_C|/Game/Genesis2/Missions/ModularMission/FinalBattleAlt/Dinos/RockwellNode_Character_BP_FinalFight.RockwellNode_Character_BP_FinalFight}}
+
+{{Id creature|Rockwell Node (Alpha)|Bosses|RockwellPrime|RockwellNode_Character_BP_FinalFight_Alpha_C|/Game/Genesis2/Missions/ModularMission/FinalBattleAlt/Difficulties/Alpha/RockwellNode_Character_BP_FinalFight_Alpha.RockwellNode_Character_BP_FinalFight_Alpha}}
+
+{{Id creature|Rockwell Node (Beta)|Bosses|RockwellPrime|RockwellNode_Character_BP_FinalFight_Beta_C|/Game/Genesis2/Missions/ModularMission/FinalBattleAlt/Difficulties/Beta/RockwellNode_Character_BP_FinalFight_Beta.RockwellNode_Character_BP_FinalFight_Beta}}
+
+{{Id creature|Rockwell Node (Gamma)|Bosses|RockwellPrime|RockwellNode_Character_BP_FinalFight_Gamma_C|/Game/Genesis2/Missions/ModularMission/FinalBattleAlt/Difficulties/Gamma/RockwellNode_Character_BP_FinalFight_Gamma.RockwellNode_Character_BP_FinalFight_Gamma}}
+|}
+
+=== Creatures of Lost Island ===
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Amargasaurus|Dinosaurs|Amarga|Amargasaurus_Character_BP_C|LostIsland/Dinos/Amargasaurus/Amargasaurus_Character_BP.Amargasaurus_Character_BP}}
+{{Id creature|Dinopithecus|Mammals|Dinopithecus|Dinopithecus_Character_BP_C|LostIsland/Dinos/Dinopithecus/Dinopithecus_Character_BP.Dinopithecus_Character_BP}}
+{{Id creature|Dinopithecus King (Gamma)|Bosses|Dinopithecus|BossDinopithecus_Character_BP_Easy_C|LostIsland/Boss/BossDinopithecus_Character_BP_Easy.BossDinopithecus_Character_BP_Easy}}
+{{Id creature|Dinopithecus King (Beta)|Bosses|Dinopithecus|BossDinopithecus_Character_BP_Medium_C|LostIsland/Boss/BossDinopithecus_Character_BP_Medium.BossDinopithecus_Character_BP_Medium}}
+{{Id creature|Dinopithecus King (Alpha)|Bosses|Dinopithecus|BossDinopithecus_Character_BP_Hard_C|LostIsland/Boss/BossDinopithecus_Character_BP_Hard.BossDinopithecus_Character_BP_Hard}}
+{{Id creature|Sinomacrops|Reptiles|Sino|Sinomacrops_Character_BP_C|LostIsland/Dinos/Sinomacrops/Sinomacrops_Character_BP.Sinomacrops_Character_BP}}
+|}
+
+=== Creatures of Fjordur ===
+
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Dino Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Andrewsarchus|Mammals|Andrewsarchus|Andrewsarchus_Character_BP_C|Fjordur/Dinos/Andrewsarchus/Andrewsarchus_Character_BP.Andrewsarchus_Character_BP}}
+{{Id creature|Desmodus|Mammals|Desmodus|Desmodus_Character_BP_C|Fjordur/Dinos/Desmodus/Desmodus_Character_BP.Desmodus_Character_BP}}
+{{Id creature|Fenrir|Fantasy Creatures|Fenrir Wolf|Fenrir_Character_BP_C|Fjordur/Dinos/Fenrir/Fenrir_Character_BP.Fenrir_Character_BP}}
+{{Id creature|Fjordhawk|Birds|Fjordhawk|Fjordhawk_Character_BP_C|Fjordur/Dinos/Fjordhawk/Fjordhawk_Character_BP.Fjordhawk_Character_BP}}
+|}
+
+=== Fantastic Tames ===
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Pyromane|Fantasy Creatures|FireLion|FireLion_Character_BP_C|ASA/Dinos/FireLion/FireLion_Character_BP.FireLion_Character_BP}}
+{{Id creature|Dreadmare|Fantasy Creatures|DarkPegasus|DarkPegasus_Character_BP_C|ASA/Dinos/DarkPegasus/DarkPegasus_Character_BP.DarkPegasus_Character_BP}}
+{{Id creature|Autumn Drakeling|Fantasy Creatures|ShoulderDragon|ShoulderDragon_Character_BP_C|ASA/Dinos/ShoulderDragon/ShoulderDragon_Character_BP_Autumn.ShoulderDragon_Character_BP_Autumn}}
+{{Id creature|Spring Drakeling|Fantasy Creatures|ShoulderDragon|ShoulderDragon_Character_BP_C|ASA/Dinos/ShoulderDragon/ShoulderDragon_Character_BP_Spring.ShoulderDragon_Character_BP_Spring}}
+{{Id creature|Summer Drakeling|Fantasy Creatures|ShoulderDragon|ShoulderDragon_Character_BP_C|ASA/Dinos/ShoulderDragon/ShoulderDragon_Character_BP_Summer.ShoulderDragon_Character_BP_Summer}}
+{{Id creature|Winter Drakeling|Fantasy Creatures|ShoulderDragon|ShoulderDragon_Character_BP_C|ASA/Dinos/ShoulderDragon/ShoulderDragon_Character_BP_Winter.ShoulderDragon_Character_BP_Winter}}
+{{Id creature|Elderclaw|Fantasy Creatures|SpiritBear|SpiritBear_Character_BP_C|ASA/Dinos/SpiritBear/SpiritBear_Character_BP.SpiritBear_Character_BP}}
+|}
+
+=== Creatures of Astraeos ===
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Maeguana|Reptiles|Maelizard|Maelizard_Character_BP_C|ASA/Dinos/Maelizard/Maelizard_Character_BP.Maelizard_Character_BP}}
+|}
+
+=== Creatures of Aquatica ===
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Abyssal Alpha T-Rex|Alpha Creatures|???|MegaRex_Character_BP_Abyssal_C|Abyss/Dinos/Abyssal/Rex/Alpha/MegaRex_Character_BP_Abyssal.MegaRex_Character_BP_Abyssal}}
+|-
+{{Id creature|Abyssal Ankylosaurus|Dinosaurs|???|Ankylo_Character_BP_Abyssal_C|Abyss/Dinos/Abyssal/Ankylosaurus/Ankylo_Character_BP_Abyssal.Ankylo_Character_BP_Abyssal}}
+|-
+{{Id creature|Abyssal Moschops|Synapsids|???|Moschops_Character_BP_Abyssal_C|Abyss/Dinos/Abyssal/Moschops/Moschops_Character_BP_Abyssal.Moschops_Character_BP_Abyssal}}
+|-
+{{Id creature|Abyssal Procoptodon|Mammals|???|Procoptodon_Character_BP_Abyssal_C|Abyss/Dinos/Abyssal/Procoptodon/Procoptodon_Character_BP_Abyssal.Procoptodon_Character_BP_Abyssal}}
+|-
+{{Id creature|Abyssal Reaper King|Fantasy Creatures|???|Reaper_Character_BP_Male_Abyssal_C|Abyss/Dinos/Abyssal/Reaper/Reaper_Character_BP_Male_Abyssal.Reaper_Character_BP_Male_Abyssal}}
+|-
+{{Id creature|Abyssal Reaper Offspring|Fantasy Creatures|???|Reaper_Character_BP_Offspring_Abyssal_C|Abyss/Dinos/Abyssal/Reaper/Reaper_Character_BP_Offspring_Abyssal.Reaper_Character_BP_Offspring_Abyssal}}
+|-
+{{Id creature|Abyssal Reaper Queen|Fantasy Creatures|???|Reaper_Character_BP_Female_Abyssal_C|Abyss/Dinos/Abyssal/Reaper/Reaper_Character_BP_Female_Abyssal.Reaper_Character_BP_Female_Abyssal}}
+|-
+{{Id creature|Abyssal Rex|Dinosaurs|???|Rex_Character_BP_Abyssal_C|Abyss/Dinos/Abyssal/Rex/Rex_Character_BP_Abyssal.Rex_Character_BP_Abyssal}}
+|-
+{{Id creature|Abyssal Stegosaurus|Dinosaurs|???|Stego_Character_BP_Abyssal_C|Abyss/Dinos/Abyssal/Stego/Stego_Character_BP_Abyssal.Stego_Character_BP_Abyssal}}
+|-
+{{Id creature|Abyssal Therizinosaur|Dinosaurs|???|Therizino_Character_BP_Abyssal_C|Abyss/Dinos/Abyssal/Therizinosaurus/Therizino_Character_BP_Abyssal.Therizino_Character_BP_Abyssal}}
+|-
+{{Id creature|Abyssal Thylacoleo|Mammals|???|Thylacoleo_Character_BP_Abyssal_C|Abyss/Dinos/Abyssal/Thylacoleo/Thylacoleo_Character_BP_Abyssal.Thylacoleo_Character_BP_Abyssal}}
+|-
+{{Id creature|Abyssal Yutyrannus|Dinosaurs|???|Yutyrannus_Character_BP_Abyssal_C|Abyss/Dinos/Abyssal/Yutyrannus/Yutyrannus_Character_BP_Abyssal.Yutyrannus_Character_BP_Abyssal}}
+|-
+{{Id creature|Alpha Chrysaora|Alpha Creatures|???|MegaChrysaora_Character_BP_C|Abyss/Dinos/Chrysaora/Alpha/MegaChrysaora_Character_BP.MegaChrysaora_Character_BP}}
+|-
+{{Id creature|Alpha Dakosaurus|Alpha Creatures|???|Dakosaurus_Character_BP_Alpha_C|Abyss/Dinos/Dakosaurus/Alpha/Dakosaurus_Character_BP_Alpha.Dakosaurus_Character_BP_Alpha}}
+|-
+{{Id creature|Alpha Malleocephalus|Alpha Creatures|???|MegaMalleocephalus_Character_BP_C|Abyss/Dinos/Malleocephalus/Alpha/MegaMalleocephalus_Character_BP.MegaMalleocephalus_Character_BP}}
+|-
+{{Id creature|Alpha Tridacna|Alpha Creatures|???|AlphaCorruptTridacna_Character_BP_C|Abyss/Dinos/AlphaCorruptTridacna/AlphaCorruptTridacna_Character_BP.AlphaCorruptTridacna_Character_BP}}
+|-
+{{Id creature|Alpha Water Wyvern|Alpha Creatures|???|MegaWyvern_Character_BP_Water_C|Abyss/Dinos/WaterWyvern/Alpha/MegaWyvern_Character_BP_Water.MegaWyvern_Character_BP_Water}}
+|-
+{{Id creature|Chrysaora|Invertebrates|???|Chrysaora_Character_BP_C|Abyss/Dinos/Chrysaora/Chrysaora_Character_BP.Chrysaora_Character_BP}}
+|-
+{{Id creature|Cymathoa|Bosses|???|Cymathoa_Character_BP_C|Abyss/Dinos/Cymathoa/Cymathoa_Character_BP.Cymathoa_Character_BP}}
+|-
+{{Id creature|Cymathoa (Alpha)|Bosses|???|Cymathoa_Character_BP_Hard_C|Abyss/Dinos/Cymathoa/Cymathoa_Character_BP_Hard.Cymathoa_Character_BP_Hard}}
+|-
+{{Id creature|Cymathoa (Beta)|Bosses|???|Cymathoa_Character_BP_Medium_C|Abyss/Dinos/Cymathoa/Cymathoa_Character_BP_Medium.Cymathoa_Character_BP_Medium}}
+|-
+{{Id creature|Cymathoa (Gamma)|Bosses|???|Cymathoa_Character_BP_Easy_C|Abyss/Dinos/Cymathoa/Cymathoa_Character_BP_Easy.Cymathoa_Character_BP_Easy}}
+|-
+{{Id creature|Dakosaurus|Reptiles|???|Dakosaurus_Character_BP_C|Abyss/Dinos/Dakosaurus/Dakosaurus_Character_BP.Dakosaurus_Character_BP}}
+|-
+{{Id creature|Fractalis|Bosses|???|Fractalis_Character_BP_C|Abyss/Dinos/Fractalis/Fractalis_Character_BP.Fractalis_Character_BP}}
+|-
+{{Id creature|Fractalis (Alpha)|Bosses|???|Fractalis_Character_BP_C|Abyss/Dinos/Fractalis/Fractalis_Character_BP_Hard.Fractalis_Character_BP_Hard}}
+|-
+{{Id creature|Fractalis (Beta)|Bosses|???|Fractalis_Character_BP_C|Abyss/Dinos/Fractalis/Fractalis_Character_BP_Medium.Fractalis_Character_BP_Medium}}
+|-
+{{Id creature|Fractalis (Gamma)|Bosses|???|Fractalis_Character_BP_C|Abyss/Dinos/Fractalis/Fractalis_Character_BP_Easy.Fractalis_Character_BP_Easy}}
+|-
+{{Id creature|Homarus|Invertebrates|???|Homarus_Character_BP_C|Abyss/Dinos/Homarus/Homarus_Character_BP.Homarus_Character_BP}}
+|-
+{{Id creature|Istiophorus|Fish|???|Istiophorus_Character_BP_C|Abyss/Dinos/Istiophorus/Istiophorus_Character_BP.Istiophorus_Character_BP}}
+|-
+{{Id creature|Kathreptis|Invertebrates|???|Kathreptis_Character_BP_C|Abyss/Dinos/Kathreptis/Kathreptis_Character_BP.Kathreptis_Character_BP}}
+|-
+{{Id creature|Malleocephalus|Fish|???|Malleocephalus_Character_BP_C|Abyss/Dinos/Malleocephalus/Malleocephalus_Character_BP.Malleocephalus_Character_BP}}
+|-
+{{Id creature|Mantis Shrimp|Invertebrates|???|MantisShrimp_Character_BP_C|Abyss/Dinos/MantisShrimp/MantisShrimp_Character_BP.MantisShrimp_Character_BP}}
+|-
+{{Id creature|Monodon|Mammals|???|Monodon_Character_BP_C|Abyss/Dinos/Monodon/Monodon_Character_BP.Monodon_Character_BP}}
+|-
+{{Id creature|Mudpuppy|Amphibians|???|Mudpuppy_Character_BP_C|Abyss/Dinos/Mudpuppy/Mudpuppy_Character_BP.Mudpuppy_Character_BP}}
+|-
+{{Id creature|Ocepechelon|Reptiles|???|Ocepechelon_Character_BP_C|Abyss/Dinos/Ocepechelon/Ocepechelon_Character_BP.Ocepechelon_Character_BP}}
+|-
+{{Id creature|Onchopristis|Fish|???|Onchopristis_Character_BP_C|Abyss/Dinos/Onchopristis/Onchopristis_Character_BP.Onchopristis_Character_BP}}
+|-
+{{Id creature|Pygocentrus|Bosses|???|Pygocentrus_Character_BP_C|Abyss/Dinos/Pygocentrus/Pygocentrus_Character_BP.Pygocentrus_Character_BP}}
+|-
+{{Id creature|Pygocentrus (Alpha)|Bosses|???|Pygocentrus_Character_BP_Hard_C|Abyss/Dinos/Pygocentrus/Pygocentrus_Character_BP_Hard.Pygocentrus_Character_BP_Hard}}
+|-
+{{Id creature|Pygocentrus (Beta)|Bosses|???|Pygocentrus_Character_BP_Medium_C|Abyss/Dinos/Pygocentrus/Pygocentrus_Character_BP_Medium.Pygocentrus_Character_BP_Medium}}
+|-
+{{Id creature|Pygocentrus (Gamma)|Bosses|???|Pygocentrus_Character_BP_Easy_C|Abyss/Dinos/Pygocentrus/Pygocentrus_Character_BP_Easy.Pygocentrus_Character_BP_Easy}}
+|-
+{{Id creature|Qarmoutus|Fish|???|Qarmoutus_Character_BP_C|Abyss/Dinos/Qarmoutus/Qarmoutus_Character_BP.Qarmoutus_Character_BP}}
+|-
+{{Id creature|Riftcrawler|Fantasy Creatures|???|RiftCrawler_Character_BP_C|Abyss/Dinos/Riftcrawler/RiftCrawler_Character_BP.RiftCrawler_Character_BP}}
+|-
+{{Id creature|Riftwalker|Fantasy Creatures|???|Riftwalker_BP_C|/Abyss/Dinos/Riftwalker/Riftwalker_BP.Riftwalker_BP}}
+|-
+{{Id creature|Seahorse|Fantasy Creatures|???|Seahorse_Character_BP_C|Abyss/Dinos/Seahorse/Seahorse_Character_BP.Seahorse_Character_BP}}
+|-
+{{Id creature|Stereolepis|Fish|???|Stereolepis_Character_BP_C|Abyss/Dinos/Stereolepis/Stereolepis_Character_BP.Stereolepis_Character_BP}}
+|-
+{{Id creature|Takifugu|Fish|???|Takifugu_Character_BP_C|Abyss/Dinos/Takifugu/Takifugu_Character_BP.Takifugu_Character_BP}}
+|-
+{{Id creature|Thunnus|Fish|???|Thunnus_Character_BP_C|Abyss/Dinos/Thunnus/Thunnus_Character_BP.Thunnus_Character_BP}}
+|-
+{{Id creature|Tiktaalik|Fish|???|Tiktaalik_Character_BP_C|Abyss/Dinos/Tiktaalik/Tiktaalik_Character_BP.Tiktaalik_Character_BP}}
+|-
+{{Id creature|Tridacna|Invertebrates|???|Tridacna_Character_BP_C|Abyss/Dinos/Tridacna/Tridacna_Character_BP.Tridacna_Character_BP}}
+|-
+{{Id creature|Vulcanite|Fantasy Creatures|???|Vulcanite_Character_BP_C|Abyss/Dinos/Vulcanite/Vulcanite_Character_BP.Vulcanite_Character_BP}}
+|-
+{{Id creature|Vulcanithys|Bosses|???|Vulcanithys_Character_BP_C|Abyss/Dinos/Vulcanithys/Vulcanithys_Character_BP.Vulcanithys_Character_BP}}
+|-
+{{Id creature|Vulcanithys (Alpha)|Bosses|???|Vulcanithys_Character_BP_Hard_C|Abyss/Dinos/Vulcanithys/Vulcanithys_Character_BP_Hard.Vulcanithys_Character_BP_Hard}}
+|-
+{{Id creature|Vulcanithys (Beta)|Bosses|???|Vulcanithys_Character_BP_Medium_C|Abyss/Dinos/Vulcanithys/Vulcanithys_Character_BP_Medium.Vulcanithys_Character_BP_Medium}}
+|-
+{{Id creature|Vulcanithys (Gamma)|Bosses|???|Vulcanithys_Character_BP_Easy_C|Abyss/Dinos/Vulcanithys/Vulcanithys_Character_BP_Easy.Vulcanithys_Character_BP_Easy}}
+|-
+{{Id creature|Water Wyvern|Fantasy Creatures|???|Wyvern_Character_BP_Water_C|Abyss/Dinos/WaterWyvern/Wyvern_Character_BP_Water.Wyvern_Character_BP_Water}}
+|}
+
+=== Creatures of Lost Colony ===
+{| class="wikitable sortable"
+|-
+! Name !! Category !! Name Tag !! Entity ID !! Blueprint Path
+|-
+{{Id creature|Ossidon|Mammals|SnowMonster|SnowMonster_Character_BP_C|LostColony/Dinos/SnowMonster/SnowMonster_Character_BP.SnowMonster_Character_BP}}
+{{Id creature|Veilwyn|Mammals|YoungIceFox|YoungIceFox_DinoCompanion_Character_BP_C|LostColony/Dinos/YoungIceFox/YoungIceFox_DinoCompanion_Character_BP.YoungIceFox_DinoCompanion_Character_BP}}
+|}
+
+==References==
+<references />
+
+[[Category:Guides]]
+[[Category:Technical]]
+[[Category:Servers]]
+
+{{Nav technical}}
+
+[[de:Kreaturen IDs]]
+[[es:IDs de criaturas]]
+[[fr:IDs des Cr?atures]]
+[[ja:Creature IDs]]
+[[pl:Identyfikatory zwierz?t]]
+[[ru:ID ???????]]
+[[th:Creature IDs]]
+{{MissingTranslations|it|pt-br}}

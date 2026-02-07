@@ -1,0 +1,5 @@
+Setting	Signature	Description
+DinoClassDamageMultipliers	DinoClassDamageMultipliers=(ClassName="'''<string>'''",Multiplier='''<float>''')	Multiplies damage dealt of specific creatures via ''classname''. Higher values increase the damage dealt.
+TamedDinoClassResistanceMultipliers	TamedDinoClassResistanceMultipliers=(ClassName="'''<string>'''",Multiplier='''<float>''')	Multiplies resistance of specific creatures via ''classname''. Higher values decrease the damage received.
+DinoClassResistanceMultipliers	DinoClassResistanceMultipliers=(ClassName="'''<string>'''",Multiplier='''<float>''')	Multiplies resistance of specific creatures via ''classname''. Higher values decrease the damage received.
+TamedDinoClassDamageMultipliers	TamedDinoClassDamageMultipliers=(ClassName="'''<string>'''",Multiplier='''<float>''')	Multiplies damage dealt of specific creatures via ''classname''. Higher values increase the damage dealt.

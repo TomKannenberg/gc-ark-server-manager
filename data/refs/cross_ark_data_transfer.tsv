@@ -1,0 +1,14 @@
+Name	DescPath
+?AltSaveDirectoryName=<savedir_name>	data/desc/command-line/AltSaveDirectoryName__savedir_name.md
+-ClusterDirOverride=<PATH>	data/desc/command-line/-ClusterDirOverride__PATH.md
+-clusterid=<CLUSTER_NAME>	data/desc/command-line/-clusterid__CLUSTER_NAME.md
+noTributeDownloads	data/desc/serversettings/noTributeDownloads.md
+PreventDownloadDinos	data/desc/serversettings/PreventDownloadDinos.md
+PreventDownloadItems	data/desc/serversettings/PreventDownloadItems.md
+PreventDownloadSurvivors	data/desc/serversettings/PreventDownloadSurvivors.md
+PreventUploadDinos	data/desc/serversettings/PreventUploadDinos.md
+PreventUploadItems	data/desc/serversettings/PreventUploadItems.md
+PreventUploadSurvivors	data/desc/serversettings/PreventUploadSurvivors.md
+TributeCharacterExpirationSeconds	data/desc/serversettings/TributeCharacterExpirationSeconds.md
+TributeDinoExpirationSeconds	data/desc/serversettings/TributeDinoExpirationSeconds.md
+TributeItemExpirationSeconds	data/desc/serversettings/TributeItemExpirationSeconds.md

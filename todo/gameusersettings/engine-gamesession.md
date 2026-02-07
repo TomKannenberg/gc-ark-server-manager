@@ -1,0 +1,3 @@
+- [ ] 0% MaxPlayers (data/desc/engine-gamesession/MaxPlayers.md)
+- [ ] 0% Duration (data/desc/engine-gamesession/Duration.md)
+- [ ] 0% Message (data/desc/engine-gamesession/Message.md)

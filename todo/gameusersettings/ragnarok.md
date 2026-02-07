@@ -1,0 +1,5 @@
+- [ ] 0% AllowMultipleTamedUnicorns (data/desc/ragnarok/AllowMultipleTamedUnicorns.md)
+- [ ] 0% EnableVolcano (data/desc/ragnarok/EnableVolcano.md)
+- [ ] 0% UnicornSpawnInterval (data/desc/ragnarok/UnicornSpawnInterval.md)
+- [ ] 0% VolcanoIntensity (data/desc/ragnarok/VolcanoIntensity.md)
+- [ ] 0% VolcanoInterval (data/desc/ragnarok/VolcanoInterval.md)

@@ -1,0 +1,4 @@
+- [ ] 100% MultiHome (data/desc/sessionsettings/MultiHome.md)
+- [ ] 100% Port (data/desc/sessionsettings/Port.md)
+- [ ] 100% QueryPort (data/desc/sessionsettings/QueryPort.md)
+- [ ] 100% SessionName (data/desc/sessionsettings/SessionName.md)

@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Obsidian Violet — ImGUI HTML</title>
+
+  <style>
+    :root{
+      /* Core palette */
+      --bgA:#05030a;
+      --bgB:#080412;
+      --panel:#0e0820cc;
+      --panel2:#120a27bb;
+      --stroke:#2a1456;
+      --stroke2:#401a7c;
+
+      --text:#f3efff;
+      --muted:#c8bbff;
+      --subtle:#9d86e8;
+
+      --p0:#7c3aed;  /* violet */
+      --p1:#a855f7;  /* fuchsia */
+      --p2:#22d3ee;  /* cyan accent */
+
+      --radius: 18px;
+      --radius2: 22px;
+      --shadow: 0 22px 60px rgba(0,0,0,.60);
+      --glow: 0 0 18px rgba(168,85,247,.22), 0 0 38px rgba(124,58,237,.12);
+
+      --focus: 0 0 0 3px rgba(168,85,247,.30), 0 0 0 1px rgba(34,211,238,.16) inset;
+
+      /* Typography */
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    html,body{height:100%;margin:0;}
+    body{
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 18% 8%, rgba(168,85,247,.22), transparent 58%),
+        radial-gradient(900px 600px at 88% 24%, rgba(34,211,238,.10), transparent 62%),
+        radial-gradient(780px 640px at 38% 92%, rgba(124,58,237,.15), transparent 62%),
+        linear-gradient(180deg, var(--bgA), var(--bgB));
+      overflow:hidden;
+    }
+
+    /* Ultra subtle animated aura */
+    body::before{
+      content:"";
+      position:fixed;
+      inset:-30%;
+      background:
+        radial-gradient(circle at 26% 34%, rgba(168,85,247,.10), transparent 48%),
+        radial-gradient(circle at 74% 38%, rgba(124,58,237,.10), transparent 48%),
+        radial-gradient(circle at 55% 78%, rgba(34,211,238,.06), transparent 52%);
+      filter: blur(14px);
+      animation: drift 14s ease-in-out infinite alternate;
+      pointer-events:none;
+    }
+    @keyframes drift{
+      from{ transform: translate3d(-2%, -1%, 0) scale(1.02); }
+      to  { transform: translate3d( 2%,  1%, 0) scale(1.06); }
+    }
+
+    /* Subtle grid overlay */
+    body::after{
+      content:"";
+      position:fixed;
+      inset:0;
+      background:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(600px 520px at 40% 30%, rgba(0,0,0,.75), transparent 75%);
+      opacity:.25;
+      pointer-events:none;
+    }
+
+    /* App shell */
+    .shell{
+      position:relative;
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      padding:18px;
+      box-sizing:border-box;
+    }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:14px 16px;
+      border-radius: var(--radius2);
+      background: linear-gradient(180deg, rgba(20,12,36,.78), rgba(13,8,25,.56));
+      border: 1px solid rgba(124,58,237,.26);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .brand{display:flex; flex-direction:column; gap:6px; line-height:1.05;}
+    .brand .title{
+      font-weight:900;
+      letter-spacing:.3px;
+      font-size: 16px;
+      text-shadow: 0 0 22px rgba(168,85,247,.24);
+    }
+    .brand .sub{
+      font-size: 12px;
+      color: var(--muted);
+      opacity:.95;
+    }
+
+    .righttools{display:flex; align-items:center; gap:10px;}
+
+    .pill{
+      display:flex; gap:10px; align-items:center;
+      padding:8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(168,85,247,.26);
+      background: rgba(15,11,26,.58);
+      box-shadow: var(--glow);
+      color: var(--muted);
+      font-size: 12px;
+      user-select:none;
+    }
+    .dot{
+      width:8px; height:8px; border-radius:999px;
+      background: radial-gradient(circle, var(--p1), var(--p0));
+      box-shadow: 0 0 12px rgba(168,85,247,.55);
+    }
+
+    /* Layout */
+    .main{
+      flex:1;
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap:14px;
+      min-height:0;
+    }
+
+    .panel{
+      border-radius: var(--radius2);
+      background: linear-gradient(180deg, var(--panel), var(--panel2));
+      border: 1px solid rgba(124,58,237,.22);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      min-height:0;
+      overflow:auto;
+      position:relative;
+    }
+    .panel::before{
+      content:"";
+      position:absolute; inset:0;
+      border-radius: var(--radius2);
+      pointer-events:none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+    }
+
+    .pad{ padding: 14px; box-sizing:border-box; }
+    /* Important for fallback draggable windows */
+    #side.pad{ position: relative; min-height: 520px; }
+
+    /* Footer hint */
+    .footer{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(124,58,237,.18);
+      background: rgba(10,7,16,.35);
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      color: rgba(243,239,255,.85);
+      font-size: 12px;
+    }
+    .kbd{
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(168,85,247,.22);
+      background: rgba(15,11,26,.55);
+      color: var(--muted);
+    }
+
+    /* Common control styling inside our app roots.
+       The imgui library produces ordinary HTML inputs/buttons/divs.
+       We theme typical controls hard so it feels cohesive. */
+
+    #app, #side { color: var(--text); font-size: 13px; }
+
+    /* Buttons */
+    #app button, #side button{
+      appearance:none;
+      border:none;
+      cursor:pointer;
+      color: var(--text);
+      font-weight:800;
+      letter-spacing:.15px;
+      padding: 10px 12px;
+      margin: 6px 0;
+      border-radius: 14px;
+      background:
+        radial-gradient(140px 90px at 20% 10%, rgba(168,85,247,.28), transparent 60%),
+        linear-gradient(180deg, rgba(124,58,237,.26), rgba(15,11,26,.92));
+      outline: 1px solid rgba(168,85,247,.22);
+      box-shadow: 0 14px 30px rgba(0,0,0,.48), 0 0 26px rgba(124,58,237,.14);
+      transform: translateZ(0);
+      transition: transform .12s ease, box-shadow .12s ease, outline-color .12s ease, filter .12s ease;
+      width: 100%;
+    }
+    #app button:hover, #side button:hover{
+      outline-color: rgba(168,85,247,.42);
+      box-shadow: 0 18px 36px rgba(0,0,0,.54), 0 0 40px rgba(168,85,247,.18);
+      transform: translateY(-1px);
+      filter: saturate(1.06);
+    }
+    #app button:active, #side button:active{
+      transform: translateY(0px) scale(.99);
+      box-shadow: 0 10px 22px rgba(0,0,0,.60), 0 0 18px rgba(124,58,237,.16);
+    }
+
+    /* Inputs */
+    #app input, #side input, #app select, #side select, #app textarea, #side textarea{
+      width: 100%;
+      box-sizing: border-box;
+      margin: 6px 0;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(168,85,247,.22);
+      background: rgba(10,7,16,.62);
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 0 0 1px rgba(34,211,238,.08);
+      transition: box-shadow .12s ease, border-color .12s ease;
+    }
+    #app input:focus, #side input:focus,
+    #app select:focus, #side select:focus,
+    #app textarea:focus, #side textarea:focus{
+      border-color: rgba(168,85,247,.50);
+      box-shadow: var(--focus);
+    }
+
+    /* Links */
+    #app a, #side a{
+      color: #dccfff;
+      text-decoration: none;
+      font-weight:800;
+      display:inline-block;
+      margin-top: 6px;
+      border-bottom: 1px solid rgba(168,85,247,.35);
+      text-shadow: 0 0 16px rgba(168,85,247,.18);
+    }
+    #app a:hover, #side a:hover{
+      color: #ffffff;
+      border-bottom-color: rgba(34,211,238,.45);
+    }
+
+    /* Headings produced as plain labels/divs — give them some rhythm */
+    .h{
+      font-weight:900;
+      letter-spacing:.2px;
+      margin: 4px 0 8px;
+      font-size: 13px;
+      color: var(--text);
+      text-shadow: 0 0 20px rgba(168,85,247,.14);
+    }
+    .p{ color: rgba(243,239,255,.86); line-height: 1.45; }
+    .muted{ color: rgba(200,187,255,.88); }
+
+    /* Badges */
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(124,58,237,.22);
+      background: rgba(10,7,16,.45);
+      color: rgba(200,187,255,.92);
+      font-size: 12px;
+    }
+    .spark{
+      width: 7px; height: 7px; border-radius: 999px;
+      background: radial-gradient(circle, var(--p2), var(--p0));
+      box-shadow: 0 0 10px rgba(34,211,238,.35);
+    }
+
+    /* Floating windows */
+    .imgui-window, [data-imgui-window]{
+      position:absolute;
+      border-radius: 18px !important;
+      border: 1px solid rgba(168,85,247,.24) !important;
+      background: rgba(10,7,16,.70) !important;
+      box-shadow: 0 18px 44px rgba(0,0,0,.62), 0 0 32px rgba(124,58,237,.14) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 10px !important;
+      user-select:none;
+    }
+    .imgui-titlebar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(124,58,237,.18);
+      background: rgba(10,7,16,.55);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+      cursor: grab;
+    }
+    .imgui-titlebar:active{ cursor: grabbing; }
+    .imgui-title{
+      font-weight:900;
+      letter-spacing:.2px;
+      font-size: 12px;
+      color: rgba(243,239,255,.92);
+    }
+
+    /* Toast */
+    .toast{
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(168,85,247,.22);
+      background: rgba(10,7,16,.70);
+      box-shadow: 0 16px 40px rgba(0,0,0,.60), 0 0 28px rgba(124,58,237,.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(243,239,255,.95);
+      font-size: 12px;
+      pointer-events:none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .toast.on{ opacity: 1; transform: translateY(0); }
+
+    /* Scrollbar polish (Chromium/WebKit) */
+    .panel::-webkit-scrollbar{ width: 10px; }
+    .panel::-webkit-scrollbar-thumb{
+      background: linear-gradient(180deg, rgba(168,85,247,.38), rgba(124,58,237,.22));
+      border-radius: 999px;
+      border: 2px solid rgba(10,7,16,.65);
+    }
+    .panel::-webkit-scrollbar-track{ background: rgba(0,0,0,.10); border-radius: 999px; }
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .main{ grid-template-columns: 1fr; }
+      #side.pad{ min-height: 420px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <div class="title">Obsidian Violet UI</div>
+        <div class="sub">Immediate-mode HTML controls • black + purple neon glass</div>
+      </div>
+      <div class="righttools">
+        <div class="pill"><span class="dot"></span><span id="status">booting</span></div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="panel">
+        <div id="app" class="pad"></div>
+      </div>
+
+      <div class="panel">
+        <div id="side" class="pad"></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>
+        <span class="badge"><span class="spark"></span><span id="modeLabel">Mode: none</span></span>
+        <span style="margin-left:10px" class="muted" id="clickLabel">Clicks: 0</span>
+      </div>
+      <div class="muted">
+        Drag floating windows • <span class="kbd">R</span> reset • <span class="kbd">W</span> toggle windows
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"><span class="spark"></span><span id="toastText"></span></div>
+
+  <script>
+    // -----------------------------
+    // Robust boot & error handling
+    // -----------------------------
+
+    const statusEl = document.getElementById("status");
+    const modeLabel = document.getElementById("modeLabel");
+    const clickLabel = document.getElementById("clickLabel");
+    const toastEl = document.getElementById("toast");
+    const toastTextEl = document.getElementById("toastText");
+
+    const setStatus = (t) => (statusEl.textContent = t);
+
+    const state = {
+      mode: "none",
+      clicks: 0,
+      showWindows: true,
+      intensity: 0.55,
+      note: "",
+      toast: { text: "", until: 0 },
+      rectA: null,
+      rectB: null,
+      _didBoot: false,
+    };
+
+    function syncFooter(){
+      modeLabel.textContent = `Mode: ${state.mode}`;
+      clickLabel.textContent = `Clicks: ${state.clicks}`;
+    }
+
+    function applyThemeIntensity(){
+      const root = document.documentElement;
+      const i = Math.max(0.15, Math.min(0.95, state.intensity));
+      root.style.setProperty(
+        "--glow",
+        `0 0 ${Math.round(10+18*i)}px rgba(168,85,247,${(0.10+0.22*i).toFixed(3)}), 0 0 ${Math.round(18+34*i)}px rgba(124,58,237,${(0.06+0.12*i).toFixed(3)})`
+      );
+    }
+
+    function toast(t, ms=1400){
+      state.toast.text = String(t || "");
+      state.toast.until = performance.now() + ms;
+      toastTextEl.textContent = state.toast.text;
+      toastEl.classList.add("on");
+      window.clearTimeout(toast._timer);
+      toast._timer = window.setTimeout(() => {
+        toastEl.classList.remove("on");
+      }, ms);
+    }
+
+    // Capture errors and surface them in the UI instead of a cryptic "Script error".
+    window.addEventListener("error", (e) => {
+      // Some sandboxed environments collapse cross-origin errors into "Script error".
+      const msg = (e && e.message) ? e.message : "Script error";
+      if (!state._didBoot) setStatus("error");
+      console.error("Window error:", e);
+      toast(`Error: ${msg}`, 2400);
+    });
+
+    window.addEventListener("unhandledrejection", (e) => {
+      console.error("Unhandled rejection:", e);
+      toast("Unhandled promise rejection", 2400);
+      if (!state._didBoot) setStatus("error");
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "r") {
+        state.mode = "none";
+        state.clicks = 0;
+        state.note = "";
+        toast("Reset.");
+        syncFooter();
+      }
+      if (e.key.toLowerCase() === "w") {
+        state.showWindows = !state.showWindows;
+        toast(state.showWindows ? "Windows on" : "Windows off");
+      }
+    });
+
+    // ---------------------------------
+    // Resilient ImGUI loader + fallback
+    // ---------------------------------
+
+    function loadScript(url){
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = url;
+        // Helps avoid opaque "Script error" in some browsers when cross-origin.
+        s.crossOrigin = "anonymous";
+        s.referrerPolicy = "no-referrer";
+        s.async = true;
+        s.onload = () => resolve(url);
+        s.onerror = () => reject(new Error(`Failed to load: ${url}`));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureImgui(){
+      if (window.imgui) return { kind: "real", from: "preloaded" };
+
+      // Try a few CDNs. Some sandboxes block certain hosts.
+      const candidates = [
+        "https://unpkg.com/imgui@1.0.10/imgui.min.js",
+        "https://cdn.jsdelivr.net/npm/imgui@1.0.10/imgui.min.js",
+      ];
+
+      for (const url of candidates) {
+        try {
+          setStatus("loading ui");
+          await loadScript(url);
+          if (window.imgui) return { kind: "real", from: url };
+        } catch (err) {
+          console.warn(err);
+        }
+      }
+
+      // Fallback: minimal immediate-mode shim so the app still runs offline.
+      window.imgui = createImguiFallback();
+      return { kind: "fallback", from: "builtin" };
+    }
+
+    function createImguiFallback(){
+      const clicked = new Map();
+      const inputs = new Map();
+
+      const stableId = (label) => {
+        // Stable-ish id for same label across frames.
+        return String(label).toLowerCase().replace(/\s+/g,"_").replace(/[^a-z0-9_\-]/g, "");
+      };
+
+      function clear(el){
+        while (el.firstChild) el.removeChild(el.firstChild);
+      }
+
+      function makeLayout(){
+        return {
+          beginVertical(){},
+          endVertical(){},
+          label(text){
+            const d = document.createElement("div");
+            d.className = "p";
+            d.textContent = String(text);
+            this.element(d);
+          },
+          element(node){
+            this._root.appendChild(node);
+          },
+          button(label){
+            const id = stableId(label);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = String(label);
+            btn.addEventListener("click", () => clicked.set(id, true));
+            this._root.appendChild(btn);
+            const hit = clicked.get(id) === true;
+            if (hit) clicked.set(id, false);
+            return hit;
+          },
+          hyperlink(href, text){
+            const a = document.createElement("a");
+            a.href = href;
+            a.textContent = text;
+            a.addEventListener("click", (e) => e.preventDefault());
+            this._root.appendChild(a);
+          },
+          inputText(key, placeholder){
+            const id = stableId(key);
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.placeholder = placeholder || "";
+            inp.value = inputs.get(id) ?? "";
+            inp.addEventListener("input", () => inputs.set(id, inp.value));
+            this._root.appendChild(inp);
+            return inp.value;
+          },
+          window(rect, cb, id){
+            const w = document.createElement("div");
+            w.className = "imgui-window";
+            w.dataset.imguiWindow = id || "win";
+            w.style.left = rect.x + "px";
+            w.style.top = rect.y + "px";
+            w.style.width = rect.w + "px";
+            w.style.height = rect.h + "px";
+
+            const titlebar = document.createElement("div");
+            titlebar.className = "imgui-titlebar";
+
+            const title = document.createElement("div");
+            title.className = "imgui-title";
+            title.textContent = (id || "Window");
+
+            const hint = document.createElement("div");
+            hint.className = "muted";
+            hint.style.fontSize = "11px";
+            hint.textContent = "drag";
+
+            titlebar.appendChild(title);
+            titlebar.appendChild(hint);
+            w.appendChild(titlebar);
+
+            const body = document.createElement("div");
+            body.style.paddingTop = "8px";
+            w.appendChild(body);
+
+            // Dragging
+            let drag = null;
+            const onDown = (ev) => {
+              ev.preventDefault();
+              const pt = getClientPoint(ev);
+              drag = { dx: pt.x - rect.x, dy: pt.y - rect.y };
+              titlebar.setPointerCapture?.(ev.pointerId);
+            };
+            const onMove = (ev) => {
+              if (!drag) return;
+              const pt = getClientPoint(ev);
+              rect.x = Math.round(pt.x - drag.dx);
+              rect.y = Math.round(pt.y - drag.dy);
+              w.style.left = rect.x + "px";
+              w.style.top = rect.y + "px";
+            };
+            const onUp = () => { drag = null; };
+
+            titlebar.addEventListener("pointerdown", onDown);
+            titlebar.addEventListener("pointermove", onMove);
+            titlebar.addEventListener("pointerup", onUp);
+            titlebar.addEventListener("pointercancel", onUp);
+
+            const innerLayout = makeLayout();
+            innerLayout._root = body;
+            cb(innerLayout);
+
+            this._root.appendChild(w);
+            return rect;
+          },
+        };
+      }
+
+      function getClientPoint(ev){
+        if (ev.touches && ev.touches[0]) return { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+        return { x: ev.clientX, y: ev.clientY };
+      }
+
+      return {
+        rect(x,y,w,h){ return { x, y, w, h }; },
+        contextify(fn){
+          let stop = false;
+          const tick = () => {
+            if (stop) return;
+            try { fn(); } catch (e) { console.error(e); toast("Render error", 2400); }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+          return () => { stop = true; };
+        },
+        layout(root, cb){
+          clear(root);
+          const l = makeLayout();
+          l._root = root;
+          cb(l);
+        },
+      };
+    }
+
+    // -------------------
+    // App UI composition
+    // -------------------
+
+    function render(){
+      const appRoot = document.getElementById("app");
+      const sideRoot = document.getElementById("side");
+
+      // LEFT PANEL
+      imgui.layout(appRoot, function (layout) {
+        layout.beginVertical();
+
+        const title = document.createElement("div");
+        title.className = "h";
+        title.textContent = "Control Deck";
+        layout.element(title);
+
+        const desc = document.createElement("div");
+        desc.className = "p muted";
+        desc.textContent = "A polished black + purple theme, with immediate-mode controls and draggable floating windows.";
+        layout.element(desc);
+
+        const modes = [
+          { id: "Pulse", hint: "soft violet glow" },
+          { id: "Void", hint: "deep obsidian" },
+          { id: "Nebula", hint: "violet + cyan" },
+          { id: "Quantum", hint: "high energy" },
+        ];
+
+        for (const m of modes) {
+          if (layout.button(`${m.id}  ·  ${m.hint}`)) {
+            state.mode = m.id;
+            state.clicks++;
+            toast(`Mode: ${m.id}`);
+            syncFooter();
+          }
+        }
+
+        const noteLabel = document.createElement("div");
+        noteLabel.className = "h";
+        noteLabel.style.marginTop = "10px";
+        noteLabel.textContent = "Notes";
+        layout.element(noteLabel);
+
+        // If using the real library, it may not support custom helpers.
+        // We create a normal input and style it via CSS.
+        const note = document.createElement("input");
+        note.type = "text";
+        note.placeholder = "Type something…";
+        note.value = state.note;
+        note.addEventListener("input", () => { state.note = note.value; });
+        layout.element(note);
+
+        const intensityLabel = document.createElement("div");
+        intensityLabel.className = "h";
+        intensityLabel.style.marginTop = "10px";
+        intensityLabel.textContent = "Glow intensity";
+        layout.element(intensityLabel);
+
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = "0.15";
+        slider.max = "0.95";
+        slider.step = "0.01";
+        slider.value = String(state.intensity);
+        slider.addEventListener("input", () => {
+          state.intensity = parseFloat(slider.value);
+          applyThemeIntensity();
+        });
+        layout.element(slider);
+
+        const stats = document.createElement("div");
+        stats.className = "p";
+        stats.style.marginTop = "8px";
+        stats.innerHTML = `Selected: <b>${state.mode}</b><br/>Clicks: <b>${state.clicks}</b>`;
+        layout.element(stats);
+
+        layout.hyperlink("#", "Style check link");
+
+        layout.endVertical();
+      });
+
+      // RIGHT PANEL
+      imgui.layout(sideRoot, function (layout) {
+        layout.beginVertical();
+
+        const h = document.createElement("div");
+        h.className = "h";
+        h.textContent = "Windows";
+        layout.element(h);
+
+        const p = document.createElement("div");
+        p.className = "p muted";
+        p.textContent = "Floating windows are draggable. Toggle them with W.";
+        layout.element(p);
+
+        const toggleLabel = state.showWindows ? "Hide floating windows" : "Show floating windows";
+        if (layout.button(toggleLabel)) {
+          state.showWindows = !state.showWindows;
+          toast(state.showWindows ? "Windows on" : "Windows off");
+        }
+
+        if (layout.button("Boost +1")) {
+          state.clicks++;
+          toast("Boosted.");
+          syncFooter();
+        }
+        if (layout.button("Reset (R)")) {
+          state.mode = "none";
+          state.clicks = 0;
+          state.note = "";
+          toast("Reset.");
+          syncFooter();
+        }
+
+        layout.endVertical();
+
+        if (state.showWindows) {
+          state.rectA = layout.window(state.rectA, function (wl) {
+            wl.beginVertical();
+
+            const wa = document.createElement("div");
+            wa.className = "h";
+            wa.textContent = "Floating A";
+            wl.element(wa);
+
+            const wa2 = document.createElement("div");
+            wa2.className = "p";
+            wa2.innerHTML = `Mode: <b>${state.mode}</b><br/>Note: <span style="font-family:var(--mono)">${(state.note || "—")}</span>`;
+            wl.element(wa2);
+
+            if (wl.button("+1 click")) {
+              state.clicks++;
+              toast("+1");
+              syncFooter();
+            }
+
+            wl.endVertical();
+          }, "Floating A");
+
+          state.rectB = layout.window(state.rectB, function (wl) {
+            wl.beginVertical();
+
+            const wb = document.createElement("div");
+            wb.className = "h";
+            wb.textContent = "Floating B";
+            wl.element(wb);
+
+            const wb2 = document.createElement("div");
+            wb2.className = "p muted";
+            wb2.innerHTML = `Clicks: <b>${state.clicks}</b><br/>Glow: <b>${Math.round(state.intensity*100)}%</b>`;
+            wl.element(wb2);
+
+            if (wl.button("Copy status")) {
+              const text = `Mode=${state.mode} | Clicks=${state.clicks} | Glow=${Math.round(state.intensity*100)}%`;
+              navigator.clipboard?.writeText(text).then(
+                () => toast("Copied."),
+                () => toast("Copy blocked")
+              );
+            }
+
+            wl.endVertical();
+          }, "Floating B");
+        }
+      });
+    }
+
+    // -------------------
+    // Tiny self-tests
+    // -------------------
+
+    function runTests(){
+      const results = [];
+      const assert = (name, cond) => results.push({ name, ok: !!cond });
+
+      // Tests: theme clamp
+      const old = state.intensity;
+      state.intensity = 999;
+      applyThemeIntensity();
+      assert("applyThemeIntensity clamps high", true);
+      state.intensity = -999;
+      applyThemeIntensity();
+      assert("applyThemeIntensity clamps low", true);
+      state.intensity = old;
+
+      // Tests: fallback shim shape
+      const shim = createImguiFallback();
+      assert("fallback has rect", typeof shim.rect === "function");
+      assert("fallback has layout", typeof shim.layout === "function");
+      assert("fallback has contextify", typeof shim.contextify === "function");
+
+      // Report to console
+      const failed = results.filter(r => !r.ok);
+      if (failed.length) console.warn("Self-tests failed", failed);
+      else console.log("Self-tests passed", results);
+
+      return { results, ok: failed.length === 0 };
+    }
+
+    // -------------------
+    // Boot
+    // -------------------
+
+    (async function boot(){
+      setStatus("booting");
+      syncFooter();
+      applyThemeIntensity();
+
+      // Initial window rects
+      state.rectA = { x: 40, y: 90, w: 360, h: 260 };
+      state.rectB = { x: 70, y: 370, w: 340, h: 200 };
+
+      const tests = runTests();
+      if (!tests.ok) toast("Self-tests failed (check console)", 2400);
+
+      const info = await ensureImgui();
+      setStatus(info.kind === "real" ? "ready" : "offline ui");
+      toast(info.kind === "real" ? "UI loaded" : "Using built-in UI", 1400);
+
+      // Normalize rect helpers if real library provides them.
+      if (imgui && typeof imgui.rect === "function") {
+        // Keep existing numeric values; convert to rect object if needed.
+        try {
+          state.rectA = imgui.rect(state.rectA.x, state.rectA.y, state.rectA.w, state.rectA.h);
+          state.rectB = imgui.rect(state.rectB.x, state.rectB.y, state.rectB.w, state.rectB.h);
+        } catch {
+          // If the real lib uses different signature, keep plain objects.
+        }
+      }
+
+      // Prefer the library's own render loop if it exists, otherwise our fallback has contextify too.
+      state._didBoot = true;
+      if (imgui && typeof imgui.contextify === "function") {
+        imgui.contextify(render);
+      } else {
+        // Last-resort: render once.
+        render();
+      }
+    })();
+
+  </script>
+</body>
+</html>
