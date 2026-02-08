@@ -14,23 +14,49 @@
 #include <cctype>
 #include <cmath>
 #include <cstring>
+#include <iomanip>
 #include <filesystem>
 #include <fstream>
+#include <ctime>
 #include <thread>
 #include <mutex>
 #include <atomic>
+#include <unordered_set>
 #include <windows.h>
 #include <shlobj.h>
 #include <wincred.h>
 #include <sstream>
 #include <string_view>
 #include <cstdio>
+#include <zlib.h>
 
 #pragma comment(lib, "Advapi32.lib")
 
+struct UiPersistedState {
+    ConfigFile fileFilter = ConfigFile::All;
+    std::string categoryFilter;
+    int gusSectionFilter = 0;
+    bool showOnlyEnabled = false;
+    bool showAdvanced = false;
+    bool showASA = true;
+    bool showASE = true;
+    std::string search;
+    ParamSort sortOrder = ParamSort::NameAsc;
+    ConfigFile allViewFileFilter = ConfigFile::All;
+    std::string allViewCategoryFilter;
+    int allViewGusSectionFilter = 0;
+    bool allViewOnlyEnabled = false;
+    bool allViewShowAdvanced = false;
+    bool allViewShowASA = true;
+    bool allViewShowASE = true;
+    std::string allViewSearch;
+    ParamSort allViewSortOrder = ParamSort::NameAsc;
+};
+
 static std::string BuildProfilesSnapshot(const std::vector<ServerProfile>& servers,
                                          const std::vector<ParamDef>& defs,
-                                         const std::vector<CustomDef>& customDefs);
+                                         const std::vector<CustomDef>& customDefs,
+                                         const UiPersistedState& ui);
 
 static bool DebugTerminalEnabled() {
     static int cached = -1;
@@ -93,6 +119,11 @@ static bool StartsWith(std::string_view text, std::string_view prefix) {
     return text.size() >= prefix.size() && text.substr(0, prefix.size()) == prefix;
 }
 
+static bool EndsWith(std::string_view text, std::string_view suffix) {
+    return text.size() >= suffix.size() &&
+           text.substr(text.size() - suffix.size(), suffix.size()) == suffix;
+}
+
 static int InputTextCallback(ImGuiInputTextCallbackData* data) {
     if (data->EventFlag == ImGuiInputTextFlags_CallbackResize) {
         auto* str = static_cast<std::string*>(data->UserData);
@@ -139,6 +170,29 @@ static const char* FileLabel(ConfigFile file) {
     }
 }
 
+static bool IsSupplyCrateOverrideKey(const std::string& key) {
+    return ToLower(key) == "configoverridesupplycrateitems";
+}
+
+static const char* SortLabel(ParamSort sort) {
+    switch (sort) {
+        case ParamSort::NameAsc: return "Name (A-Z)";
+        case ParamSort::NameDesc: return "Name (Z-A)";
+        case ParamSort::Category: return "Category";
+        case ParamSort::File: return "File";
+        case ParamSort::Enabled: return "Enabled first";
+        case ParamSort::Key: return "Key";
+        default: return "Name (A-Z)";
+    }
+}
+
+static const char* kGusSectionLabels[] = {
+    "All",
+    "ServerSettings",
+    "SessionSettings",
+    "/Script/Engine.GameSession"
+};
+
 static const char* TypeLabel(ParamType type) {
     switch (type) {
         case ParamType::Bool: return "Bool";
@@ -182,6 +236,183 @@ static std::vector<std::string> SplitCsv(const std::string& text) {
         if (!token.empty()) out.push_back(token);
     }
     return out;
+}
+
+struct IniLine {
+    std::string raw;
+    std::string keyLower;
+    bool isKey = false;
+};
+
+struct IniSection {
+    std::string name;
+    std::string key;
+    std::vector<IniLine> lines;
+};
+
+static std::vector<IniSection> ParseIniSections(const std::string& text) {
+    std::vector<IniSection> sections;
+    IniSection* current = nullptr;
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        std::string trimmed = Trim(line);
+        if (!trimmed.empty() && trimmed.front() == '[') {
+            size_t end = trimmed.find(']');
+            if (end != std::string::npos) {
+                IniSection sec;
+                sec.name = Trim(trimmed.substr(1, end - 1));
+                sec.key = ToLower(sec.name);
+                sections.push_back(std::move(sec));
+                current = &sections.back();
+                continue;
+            }
+        }
+        if (!current) {
+            sections.push_back({});
+            current = &sections.back();
+        }
+        IniLine il;
+        il.raw = line;
+        il.isKey = false;
+        std::string trimmedLine = Trim(line);
+        if (!trimmedLine.empty() &&
+            !StartsWith(trimmedLine, ";") &&
+            !StartsWith(trimmedLine, "#") &&
+            !StartsWith(trimmedLine, "//")) {
+            size_t eq = trimmedLine.find('=');
+            if (eq != std::string::npos) {
+                std::string key = Trim(trimmedLine.substr(0, eq));
+                if (!key.empty()) {
+                    il.keyLower = ToLower(key);
+                    il.isKey = true;
+                }
+            }
+        }
+        current->lines.push_back(std::move(il));
+    }
+    if (sections.empty()) {
+        sections.push_back({});
+    }
+    return sections;
+}
+
+struct IniOverrideSection {
+    std::string name;
+    std::string key;
+    std::vector<std::string> lines;
+    std::unordered_set<std::string> removeKeys;
+};
+
+static std::string MergeIniText(const std::string& baseText,
+                                const std::vector<IniOverrideSection>& overrides) {
+    auto sections = ParseIniSections(baseText);
+    std::unordered_map<std::string, size_t> overrideIndex;
+    overrideIndex.reserve(overrides.size());
+    for (size_t i = 0; i < overrides.size(); ++i) {
+        overrideIndex[overrides[i].key] = i;
+    }
+    std::vector<bool> usedOverride(overrides.size(), false);
+    std::string out;
+    auto appendLine = [&](const std::string& lineText) {
+        if (!out.empty()) out.push_back('\n');
+        out += lineText;
+    };
+
+    for (const auto& sec : sections) {
+        bool hasHeader = !sec.name.empty();
+        if (hasHeader) {
+            if (!out.empty()) appendLine("");
+            appendLine("[" + sec.name + "]");
+        }
+        const IniOverrideSection* ov = nullptr;
+        if (!sec.key.empty()) {
+            auto it = overrideIndex.find(sec.key);
+            if (it != overrideIndex.end()) {
+                ov = &overrides[it->second];
+                usedOverride[it->second] = true;
+            }
+        }
+        for (const auto& line : sec.lines) {
+            if (line.isKey && ov) {
+                if (ov->removeKeys.find(line.keyLower) != ov->removeKeys.end()) {
+                    continue;
+                }
+                bool isOverrideKey = false;
+                for (const auto& ovLine : ov->lines) {
+                    size_t eq = ovLine.find('=');
+                    std::string ovKey = eq == std::string::npos ? Trim(ovLine) : Trim(ovLine.substr(0, eq));
+                    if (ToLower(ovKey) == line.keyLower) {
+                        isOverrideKey = true;
+                        break;
+                    }
+                }
+                if (isOverrideKey) {
+                    continue;
+                }
+            }
+            appendLine(line.raw);
+        }
+        if (ov && !ov->lines.empty()) {
+            for (const auto& ovLine : ov->lines) {
+                appendLine(ovLine);
+            }
+        }
+    }
+    for (size_t i = 0; i < overrides.size(); ++i) {
+        if (usedOverride[i]) continue;
+        const auto& ov = overrides[i];
+        if (ov.lines.empty() && ov.removeKeys.empty()) continue;
+        if (!out.empty()) appendLine("");
+        appendLine("[" + ov.name + "]");
+        for (const auto& line : ov.lines) {
+            appendLine(line);
+        }
+    }
+    auto normalize = [](const std::string& text) {
+        std::vector<std::string> lines;
+        std::istringstream in(text);
+        std::string line;
+        while (std::getline(in, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            lines.push_back(line);
+        }
+        std::vector<std::string> cleaned;
+        cleaned.reserve(lines.size());
+        bool prevBlank = false;
+        for (const auto& raw : lines) {
+            std::string trimmed = Trim(raw);
+            bool isBlank = trimmed.empty();
+            bool isHeader = !isBlank && trimmed.front() == '[';
+            if (isHeader) {
+                while (!cleaned.empty() && Trim(cleaned.back()).empty()) {
+                    cleaned.pop_back();
+                }
+                cleaned.push_back(raw);
+                prevBlank = false;
+                continue;
+            }
+            if (isBlank) {
+                if (cleaned.empty()) continue;
+                std::string lastTrim = Trim(cleaned.back());
+                if (!lastTrim.empty() && lastTrim.front() == '[') continue;
+                if (prevBlank) continue;
+                cleaned.push_back("");
+                prevBlank = true;
+                continue;
+            }
+            cleaned.push_back(raw);
+            prevBlank = false;
+        }
+        while (!cleaned.empty() && Trim(cleaned.back()).empty()) cleaned.pop_back();
+        std::string joined;
+        for (size_t i = 0; i < cleaned.size(); ++i) {
+            if (i > 0) joined.push_back('\n');
+            joined += cleaned[i];
+        }
+        return joined;
+    };
+    return normalize(out);
 }
 
 static std::string GetAppDataDir() {
@@ -404,7 +635,10 @@ static std::string InferCategory(ConfigFile file, const std::string& key, const 
         return "General";
     }
     if (file == ConfigFile::GameUserSettings) {
-        if (todoPath.find("sessionsettings") != std::string::npos) return "Session & Ports";
+        if (todoPath.find("sessionsettings") != std::string::npos ||
+            todoPath.find("engine-gamesession") != std::string::npos) {
+            return "Session & Ports";
+        }
         if (hay.find("password") != std::string::npos || hay.find("admin") != std::string::npos || hay.find("rcon") != std::string::npos) return "Access & Admin";
         if (hay.find("xp") != std::string::npos || hay.find("taming") != std::string::npos || hay.find("harvest") != std::string::npos || hay.find("multiplier") != std::string::npos) return "Gameplay - Rates";
         if (hay.find("damage") != std::string::npos || hay.find("resistance") != std::string::npos) return "Gameplay - Combat";
@@ -429,6 +663,9 @@ static std::string InferCategory(ConfigFile file, const std::string& key, const 
 
 static void ApplyHeuristics(ParamDef& def) {
     std::string keyLower = ToLower(def.key);
+    if (keyLower == "configoverridesupplycrateitems") {
+        def.type = ParamType::StringList;
+    }
     if (def.type == ParamType::Int && keyLower.find("port") != std::string::npos) {
         def.hasRange = true;
         def.minValue = 1.0f;
@@ -703,6 +940,392 @@ static std::unordered_map<std::string, std::string> ParseIniTextWithErrors(
     return out;
 }
 
+enum class GusSectionId {
+    Server = 1,
+    Session = 2,
+    GameSession = 3
+};
+
+static GusSectionId GusSectionForDef(const ParamDef& def) {
+    if (def.file != ConfigFile::GameUserSettings) return GusSectionId::Server;
+    std::string lower = ToLower(def.todoPath);
+    if (lower.find("sessionsettings") != std::string::npos) return GusSectionId::Session;
+    if (lower.find("engine-gamesession") != std::string::npos) return GusSectionId::GameSession;
+    return GusSectionId::Server;
+}
+
+static int GusSectionIndex(const ParamDef& def) {
+    return static_cast<int>(GusSectionForDef(def));
+}
+
+static const char* GameIniDefaultSection() {
+    return "/Script/ShooterGame.ShooterGameMode";
+}
+
+static std::vector<IniOverrideSection> BuildGusOverrides(const ServerProfile& server,
+                                                         const std::vector<ParamDef>& defs,
+                                                         const std::vector<CustomDef>& customDefs) {
+    std::vector<IniOverrideSection> sections;
+    auto addSection = [&](const std::string& name) -> IniOverrideSection& {
+        std::string key = ToLower(name);
+        for (auto& sec : sections) {
+            if (sec.key == key) return sec;
+        }
+        IniOverrideSection sec;
+        sec.name = name;
+        sec.key = key;
+        sections.push_back(std::move(sec));
+        return sections.back();
+    };
+    auto addOverride = [&](const std::string& sectionName,
+                           const std::string& key,
+                           const std::string& value) {
+        auto& sec = addSection(sectionName);
+        sec.lines.push_back(key + "=" + value);
+    };
+    auto addRemove = [&](const std::string& sectionName, const std::string& key) {
+        auto& sec = addSection(sectionName);
+        sec.removeKeys.insert(ToLower(key));
+    };
+
+    for (size_t i = 0; i < defs.size() && i < server.values.size(); ++i) {
+        const auto& def = defs[i];
+        if (def.file != ConfigFile::GameUserSettings) continue;
+        const auto& val = server.values[i];
+        std::string key = def.key;
+        std::string sectionName;
+        switch (GusSectionForDef(def)) {
+            case GusSectionId::Session: sectionName = "SessionSettings"; break;
+            case GusSectionId::GameSession: sectionName = "/Script/Engine.GameSession"; break;
+            case GusSectionId::Server:
+            default: sectionName = "ServerSettings"; break;
+        }
+        if (val.enabled) {
+            addOverride(sectionName, key, ValueToString(def, val));
+        } else {
+            addRemove(sectionName, key);
+        }
+    }
+    for (size_t i = 0; i < customDefs.size() && i < server.customValues.size(); ++i) {
+        const auto& def = customDefs[i];
+        if (def.file != ConfigFile::GameUserSettings) continue;
+        const auto& val = server.customValues[i];
+        if (val.enabled) {
+            addOverride("ServerSettings", def.key, ValueToString(def, val));
+        } else {
+            addRemove("ServerSettings", def.key);
+        }
+    }
+    return sections;
+}
+
+static std::vector<IniOverrideSection> BuildGameIniOverrides(const ServerProfile& server,
+                                                             const std::vector<ParamDef>& defs,
+                                                             const std::vector<CustomDef>& customDefs) {
+    std::vector<IniOverrideSection> sections;
+    IniOverrideSection sec;
+    sec.name = GameIniDefaultSection();
+    sec.key = ToLower(sec.name);
+    IniOverrideSection global;
+    global.name.clear();
+    global.key.clear();
+
+    auto addRemove = [&](const std::string& key) {
+        sec.removeKeys.insert(ToLower(key));
+        global.removeKeys.insert(ToLower(key));
+    };
+
+    for (size_t i = 0; i < defs.size() && i < server.values.size(); ++i) {
+        const auto& def = defs[i];
+        if (def.file != ConfigFile::GameIni) continue;
+        const auto& val = server.values[i];
+        if (val.enabled) {
+            if (def.type == ParamType::StringList && IsSupplyCrateOverrideKey(def.key)) {
+                for (const auto& entry : val.list) {
+                    if (entry.empty()) continue;
+                    sec.lines.push_back(def.key + "=" + entry);
+                }
+            } else {
+                sec.lines.push_back(def.key + "=" + ValueToString(def, val));
+            }
+        } else {
+            addRemove(def.key);
+        }
+    }
+    for (size_t i = 0; i < customDefs.size() && i < server.customValues.size(); ++i) {
+        const auto& def = customDefs[i];
+        if (def.file != ConfigFile::GameIni) continue;
+        const auto& val = server.customValues[i];
+        if (val.enabled) {
+            sec.lines.push_back(def.key + "=" + ValueToString(def, val));
+            global.removeKeys.insert(ToLower(def.key));
+        } else {
+            addRemove(def.key);
+        }
+    }
+    sections.push_back(std::move(sec));
+    if (!global.removeKeys.empty()) {
+        sections.push_back(std::move(global));
+    }
+    return sections;
+}
+
+static std::vector<std::string> ExtractIniMultiValues(const std::string& text, const std::string& keyLower) {
+    std::vector<std::string> out;
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        std::string trimmed = Trim(line);
+        if (trimmed.empty()) continue;
+        if (StartsWith(trimmed, ";") || StartsWith(trimmed, "#") || StartsWith(trimmed, "//")) continue;
+        if (trimmed.front() == '[') continue;
+        size_t eq = trimmed.find('=');
+        if (eq == std::string::npos) continue;
+        std::string key = Trim(trimmed.substr(0, eq));
+        if (ToLower(key) != keyLower) continue;
+        std::string value = Trim(trimmed.substr(eq + 1));
+        size_t comment = value.find_first_of(";#");
+        if (comment != std::string::npos) {
+            value = Trim(value.substr(0, comment));
+        }
+        out.push_back(value);
+    }
+    return out;
+}
+
+struct UeStructNode {
+    std::string key;
+    std::string literal;
+    std::vector<UeStructNode> children;
+    bool isList = false;
+};
+
+static void SkipUeWs(const std::string& text, size_t& pos) {
+    while (pos < text.size() && std::isspace(static_cast<unsigned char>(text[pos]))) {
+        ++pos;
+    }
+}
+
+static std::string ParseUeToken(const std::string& text, size_t& pos) {
+    std::string out;
+    bool inQuote = false;
+    char quoteChar = '\0';
+    while (pos < text.size()) {
+        char c = text[pos];
+        if (inQuote) {
+            out.push_back(c);
+            ++pos;
+            if (c == quoteChar) {
+                inQuote = false;
+            }
+            continue;
+        }
+        if (c == '"' || c == '\'') {
+            inQuote = true;
+            quoteChar = c;
+            out.push_back(c);
+            ++pos;
+            continue;
+        }
+        if (c == '=' || c == ',' || c == ')') {
+            break;
+        }
+        out.push_back(c);
+        ++pos;
+    }
+    return Trim(out);
+}
+
+static bool ParseUeValue(const std::string& text, size_t& pos, UeStructNode& out, std::string& err);
+
+static bool ParseUeList(const std::string& text, size_t& pos, UeStructNode& out, std::string& err) {
+    if (text[pos] != '(') {
+        err = "Expected '('";
+        return false;
+    }
+    ++pos;
+    out.isList = true;
+    out.literal.clear();
+    out.children.clear();
+    while (pos < text.size()) {
+        SkipUeWs(text, pos);
+        if (pos >= text.size()) break;
+        if (text[pos] == ')') {
+            ++pos;
+            return true;
+        }
+
+        UeStructNode node;
+        if (text[pos] == '(') {
+            if (!ParseUeValue(text, pos, node, err)) {
+                return false;
+            }
+        } else {
+            size_t tokenStart = pos;
+            std::string token = ParseUeToken(text, pos);
+            SkipUeWs(text, pos);
+            if (pos < text.size() && text[pos] == '=') {
+                ++pos;
+                node.key = token;
+                if (!ParseUeValue(text, pos, node, err)) {
+                    return false;
+                }
+            } else {
+                node.key.clear();
+                node.isList = false;
+                node.literal = Trim(token.empty() ? text.substr(tokenStart, pos - tokenStart) : token);
+            }
+        }
+
+        out.children.push_back(node);
+        SkipUeWs(text, pos);
+        if (pos < text.size() && text[pos] == ',') {
+            ++pos;
+            continue;
+        }
+    }
+    err = "Missing ')'";
+    return false;
+}
+
+static bool ParseUeValue(const std::string& text, size_t& pos, UeStructNode& out, std::string& err) {
+    SkipUeWs(text, pos);
+    if (pos >= text.size()) {
+        err = "Unexpected end of value";
+        return false;
+    }
+    if (text[pos] == '(') {
+        return ParseUeList(text, pos, out, err);
+    }
+    out.isList = false;
+    out.children.clear();
+    if (text[pos] == '"' || text[pos] == '\'') {
+        char quote = text[pos];
+        std::string literal;
+        literal.push_back(text[pos]);
+        ++pos;
+        while (pos < text.size()) {
+            char c = text[pos];
+            literal.push_back(c);
+            ++pos;
+            if (c == quote) break;
+        }
+        out.literal = Trim(literal);
+        return true;
+    }
+    std::string token = ParseUeToken(text, pos);
+    out.literal = Trim(token);
+    return true;
+}
+
+static void DrawUeValueTree(const UeStructNode& value) {
+    if (!value.isList) {
+        ImGui::TextUnformatted(value.literal.c_str());
+        return;
+    }
+    for (size_t i = 0; i < value.children.size(); ++i) {
+        const auto& node = value.children[i];
+        std::string label = node.key.empty() ? ("Item " + std::to_string(i + 1)) : node.key;
+        if (node.isList) {
+            if (ImGui::TreeNode(label.c_str())) {
+                DrawUeValueTree(node);
+                ImGui::TreePop();
+            }
+        } else {
+            if (node.key.empty()) {
+                ImGui::BulletText("%s", node.literal.c_str());
+            } else {
+                ImGui::Text("%s = %s", node.key.c_str(), node.literal.c_str());
+            }
+        }
+    }
+}
+
+static bool IsClientOnlyGusSection(const std::string& sectionLower) {
+    return sectionLower == "/script/shootergame.shootergameusersettings" ||
+           sectionLower == "scalabilitygroups";
+}
+
+static std::unordered_map<std::string, std::string> ParseIniTextWithErrorsAndClientSections(
+    const std::string& text,
+    std::vector<std::string>& invalidLines,
+    std::string* clientTextOut) {
+    invalidLines.clear();
+    std::unordered_map<std::string, std::string> out;
+    std::istringstream in(text);
+    std::string line;
+    std::string section;
+    std::string sectionLower;
+    std::vector<std::string> clientSectionOrder;
+    std::unordered_map<std::string, std::vector<std::string>> clientLines;
+
+    auto addClientLine = [&](const std::string& sectionName, const std::string& lineText) {
+        if (clientLines.find(sectionName) == clientLines.end()) {
+            clientSectionOrder.push_back(sectionName);
+            clientLines[sectionName] = {};
+        }
+        clientLines[sectionName].push_back(lineText);
+    };
+
+    while (std::getline(in, line)) {
+        std::string trimmed = Trim(line);
+        if (trimmed.empty()) continue;
+        if (StartsWith(trimmed, ";") || StartsWith(trimmed, "#") || StartsWith(trimmed, "//")) continue;
+        if (trimmed.front() == '[') {
+            size_t end = trimmed.find(']');
+            if (end != std::string::npos) {
+                section = Trim(trimmed.substr(1, end - 1));
+                sectionLower = ToLower(section);
+            }
+            continue;
+        }
+
+        size_t eq = trimmed.find('=');
+        if (eq == std::string::npos) {
+            if (!IsClientOnlyGusSection(sectionLower)) {
+                invalidLines.push_back(trimmed);
+            }
+            continue;
+        }
+        std::string key = Trim(trimmed.substr(0, eq));
+        std::string value = Trim(trimmed.substr(eq + 1));
+        size_t comment = value.find_first_of(";#");
+        if (comment != std::string::npos) {
+            value = Trim(value.substr(0, comment));
+        }
+        if (key.empty()) {
+            if (!IsClientOnlyGusSection(sectionLower)) {
+                invalidLines.push_back(trimmed);
+            }
+            continue;
+        }
+        if (IsClientOnlyGusSection(sectionLower)) {
+            addClientLine(section.empty() ? "ClientSettings" : section, key + "=" + value);
+            continue;
+        }
+        out[ToLower(key)] = value;
+    }
+
+    if (clientTextOut) {
+        auto appendLine = [](std::string& out, const std::string& lineText) {
+            if (!out.empty()) out.push_back('\n');
+            out += lineText;
+        };
+        std::string clientText;
+        for (const auto& sectionName : clientSectionOrder) {
+            appendLine(clientText, "[" + sectionName + "]");
+            const auto& lines = clientLines[sectionName];
+            for (const auto& lineText : lines) {
+                appendLine(clientText, lineText);
+            }
+            appendLine(clientText, "");
+        }
+        *clientTextOut = clientText;
+    }
+
+    return out;
+}
+
 static std::unordered_map<std::string, std::string> ParseParamsTextWithErrors(
     const std::string& text,
     std::vector<std::string>& invalidLines) {
@@ -741,6 +1364,100 @@ static std::string BuildFileText(const ServerProfile& server,
                                  const std::vector<CustomDef>& customDefs,
                                  ConfigFile file) {
     std::string out;
+    if (file == ConfigFile::GameUserSettings) {
+        std::vector<std::string> serverLines;
+        std::vector<std::string> sessionLines;
+        std::vector<std::string> gameSessionLines;
+        auto addLine = [&](const ParamDef& def, const ParamValue& val) {
+            if (!val.enabled) return;
+            std::string line = def.key + "=" + ValueToString(def, val);
+            switch (GusSectionForDef(def)) {
+                case GusSectionId::Session:
+                    sessionLines.push_back(line);
+                    break;
+                case GusSectionId::GameSession:
+                    gameSessionLines.push_back(line);
+                    break;
+                case GusSectionId::Server:
+                default:
+                    serverLines.push_back(line);
+                    break;
+            }
+        };
+        auto addCustomLine = [&](const CustomDef& def, const ParamValue& val) {
+            if (!val.enabled) return;
+            std::string line = def.key + "=" + ValueToString(def, val);
+            serverLines.push_back(line);
+        };
+
+        for (size_t i = 0; i < defs.size(); ++i) {
+            const auto& def = defs[i];
+            const auto& val = server.values[i];
+            if (def.file != file) continue;
+            addLine(def, val);
+        }
+        for (size_t i = 0; i < customDefs.size() && i < server.customValues.size(); ++i) {
+            const auto& def = customDefs[i];
+            const auto& val = server.customValues[i];
+            if (def.file != file) continue;
+            addCustomLine(def, val);
+        }
+
+        if (!serverLines.empty()) {
+            AppendLine(out, "[ServerSettings]");
+            for (const auto& line : serverLines) {
+                AppendLine(out, line);
+            }
+        }
+        if (!sessionLines.empty()) {
+            if (!out.empty()) AppendLine(out, "");
+            AppendLine(out, "[SessionSettings]");
+            for (const auto& line : sessionLines) {
+                AppendLine(out, line);
+            }
+        }
+        if (!gameSessionLines.empty()) {
+            if (!out.empty()) AppendLine(out, "");
+            AppendLine(out, "[/Script/Engine.GameSession]");
+            for (const auto& line : gameSessionLines) {
+                AppendLine(out, line);
+            }
+        }
+        return out;
+    }
+
+    if (file == ConfigFile::GameIni) {
+        std::vector<std::string> lines;
+        for (size_t i = 0; i < defs.size(); ++i) {
+            const auto& def = defs[i];
+            const auto& val = server.values[i];
+            if (def.file != file) continue;
+            if (!val.enabled) continue;
+            if (def.type == ParamType::StringList && IsSupplyCrateOverrideKey(def.key)) {
+                for (const auto& entry : val.list) {
+                    if (entry.empty()) continue;
+                    lines.push_back(def.key + "=" + entry);
+                }
+                continue;
+            }
+            lines.push_back(def.key + "=" + ValueToString(def, val));
+        }
+        for (size_t i = 0; i < customDefs.size() && i < server.customValues.size(); ++i) {
+            const auto& def = customDefs[i];
+            const auto& val = server.customValues[i];
+            if (def.file != file) continue;
+            if (!val.enabled) continue;
+            lines.push_back(def.key + "=" + ValueToString(def, val));
+        }
+        if (!lines.empty()) {
+            AppendLine(out, "[" + std::string(GameIniDefaultSection()) + "]");
+            for (const auto& line : lines) {
+                AppendLine(out, line);
+            }
+        }
+        return out;
+    }
+
     for (size_t i = 0; i < defs.size(); ++i) {
         const auto& def = defs[i];
         const auto& val = server.values[i];
@@ -750,6 +1467,13 @@ static std::string BuildFileText(const ServerProfile& server,
             continue;
         }
         if (!val.enabled) continue;
+        if (def.type == ParamType::StringList && IsSupplyCrateOverrideKey(def.key)) {
+            for (const auto& entry : val.list) {
+                if (entry.empty()) continue;
+                AppendLine(out, def.key + "=" + entry);
+            }
+            continue;
+        }
         AppendLine(out, def.key + "=" + ValueToString(def, val));
     }
     for (size_t i = 0; i < customDefs.size() && i < server.customValues.size(); ++i) {
@@ -758,6 +1482,89 @@ static std::string BuildFileText(const ServerProfile& server,
         if (def.file != file) continue;
         if (!val.enabled) continue;
         AppendLine(out, def.key + "=" + ValueToString(def, val));
+    }
+    return out;
+}
+
+static std::string BuildDesiredFileText(const ServerProfile& server,
+                                        const std::vector<ParamDef>& defs,
+                                        const std::vector<CustomDef>& customDefs,
+                                        ConfigFile file,
+                                        bool remote) {
+    if (remote) {
+        if (file == ConfigFile::GameUserSettings && !server.files.gusText.empty()) {
+            return MergeIniText(server.files.gusText, BuildGusOverrides(server, defs, customDefs));
+        }
+        if (file == ConfigFile::GameIni && !server.files.gameIniText.empty()) {
+            return MergeIniText(server.files.gameIniText, BuildGameIniOverrides(server, defs, customDefs));
+        }
+    }
+    return BuildFileText(server, defs, customDefs, file);
+}
+
+static std::string NormalizePathSeparators(std::string path, char sep) {
+    char other = (sep == '/') ? '\\' : '/';
+    for (char& c : path) {
+        if (c == other) c = sep;
+    }
+    while (path.size() > 1 && path.back() == sep) {
+        path.pop_back();
+    }
+    return path;
+}
+
+static std::string JoinPath(const std::string& base, const std::string& leaf, char sep) {
+    if (base.empty()) return leaf;
+    if (base.back() == sep) return base + leaf;
+    return base + sep + leaf;
+}
+
+static std::string BuildConfigDir(const ServerProfile& server, bool remote) {
+    char sep = remote ? '/' : '\\';
+    std::string base = NormalizePathSeparators(server.installDir, sep);
+    if (base.empty()) return {};
+    std::string path = JoinPath(base, "ShooterGame", sep);
+    path = JoinPath(path, "Saved", sep);
+    path = JoinPath(path, "Config", sep);
+    path = JoinPath(path, remote ? "LinuxServer" : "WindowsServer", sep);
+    return path;
+}
+
+static std::string BuildServerFilePath(const ServerProfile& server, ConfigFile file, bool remote) {
+    char sep = remote ? '/' : '\\';
+    std::string base = NormalizePathSeparators(server.installDir, sep);
+    if (base.empty()) return {};
+    if (file == ConfigFile::Params) {
+        return JoinPath(base, "params.txt", sep);
+    }
+    std::string cfg = BuildConfigDir(server, remote);
+    if (cfg.empty()) return {};
+    if (file == ConfigFile::GameUserSettings) {
+        return JoinPath(cfg, "GameUserSettings.ini", sep);
+    }
+    if (file == ConfigFile::GameIni) {
+        return JoinPath(cfg, "Game.ini", sep);
+    }
+    return {};
+}
+
+static std::string Base64Encode(const std::string& input) {
+    static const char kTable[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    size_t len = input.size();
+    out.reserve(((len + 2) / 3) * 4);
+    for (size_t i = 0; i < len; i += 3) {
+        int remain = (int)std::min<size_t>(3, len - i);
+        unsigned char a = static_cast<unsigned char>(input[i]);
+        unsigned char b = (remain > 1) ? static_cast<unsigned char>(input[i + 1]) : 0;
+        unsigned char c = (remain > 2) ? static_cast<unsigned char>(input[i + 2]) : 0;
+        out.push_back(kTable[a >> 2]);
+        out.push_back(kTable[((a & 0x03) << 4) | (b >> 4)]);
+        if (remain > 1) out.push_back(kTable[((b & 0x0F) << 2) | (c >> 6)]);
+        else out.push_back('=');
+        if (remain > 2) out.push_back(kTable[c & 0x3F]);
+        else out.push_back('=');
     }
     return out;
 }
@@ -1059,6 +1866,228 @@ static std::string BuildShellPathExpr(const std::string& path) {
     return ShellEscapeSingleQuotes(path);
 }
 
+static std::string SanitizePathSegment(const std::string& text) {
+    std::string out;
+    out.reserve(text.size());
+    for (char c : text) {
+        if (c == '<' || c == '>' || c == ':' || c == '"' || c == '/' ||
+            c == '\\' || c == '|' || c == '?' || c == '*') {
+            out.push_back('_');
+        } else if (static_cast<unsigned char>(c) < 32) {
+            continue;
+        } else {
+            out.push_back(c);
+        }
+    }
+    out = Trim(out);
+    if (out.empty()) out = "Server";
+    return out;
+}
+
+static std::string FormatTimestamp(std::time_t ts) {
+    std::tm tm = {};
+    localtime_s(&tm, &ts);
+    std::ostringstream oss;
+    oss << std::setfill('0')
+        << std::setw(4) << (tm.tm_year + 1900)
+        << std::setw(2) << (tm.tm_mon + 1)
+        << std::setw(2) << tm.tm_mday
+        << "_"
+        << std::setw(2) << tm.tm_hour
+        << std::setw(2) << tm.tm_min
+        << std::setw(2) << tm.tm_sec;
+    return oss.str();
+}
+
+static bool ParseTimestampText(const std::string& text, std::time_t* outTs) {
+    if (!outTs) return false;
+    if (text.size() < 15) return false;
+    if (text[8] != '_') return false;
+    try {
+        int year = std::stoi(text.substr(0, 4));
+        int month = std::stoi(text.substr(4, 2));
+        int day = std::stoi(text.substr(6, 2));
+        int hour = std::stoi(text.substr(9, 2));
+        int minute = std::stoi(text.substr(11, 2));
+        int second = std::stoi(text.substr(13, 2));
+        std::tm tm = {};
+        tm.tm_year = year - 1900;
+        tm.tm_mon = month - 1;
+        tm.tm_mday = day;
+        tm.tm_hour = hour;
+        tm.tm_min = minute;
+        tm.tm_sec = second;
+        *outTs = std::mktime(&tm);
+        return *outTs != static_cast<std::time_t>(-1);
+    } catch (...) {
+        return false;
+    }
+}
+
+struct BackupEntry {
+    std::filesystem::path path;
+    std::time_t ts = 0;
+};
+
+static int YearWeekKey(const std::tm& tm) {
+    char buf[8] = {};
+    std::strftime(buf, sizeof(buf), "%Y%W", &tm);
+    return std::atoi(buf);
+}
+
+static int YearMonthKey(const std::tm& tm) {
+    return (tm.tm_year + 1900) * 100 + (tm.tm_mon + 1);
+}
+
+static bool WriteZlibArchive(const std::string& path, const std::string& contents, std::string* errorOut) {
+    uLong srcLen = static_cast<uLong>(contents.size());
+    uLongf bound = compressBound(srcLen);
+    std::string compressed;
+    compressed.resize(bound);
+    int rc = compress2(reinterpret_cast<Bytef*>(compressed.data()),
+                       &bound,
+                       reinterpret_cast<const Bytef*>(contents.data()),
+                       srcLen,
+                       Z_BEST_COMPRESSION);
+    if (rc != Z_OK) {
+        if (errorOut) *errorOut = "zlib compression failed.";
+        return false;
+    }
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        if (errorOut) *errorOut = "Failed to write backup.";
+        return false;
+    }
+    const char magic[4] = {'A', 'S', 'M', '1'};
+    uint64_t originalSize = static_cast<uint64_t>(srcLen);
+    out.write(magic, sizeof(magic));
+    out.write(reinterpret_cast<const char*>(&originalSize), sizeof(originalSize));
+    out.write(compressed.data(), static_cast<std::streamsize>(bound));
+    return true;
+}
+
+static void PruneBackups(const std::string& dir,
+                         const std::string& prefix,
+                         std::time_t now) {
+    std::vector<BackupEntry> entries;
+    if (!std::filesystem::exists(dir)) return;
+    for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+        if (!entry.is_regular_file()) continue;
+        std::string name = entry.path().filename().string();
+        if (!StartsWith(name, prefix + "_")) continue;
+        if (!EndsWith(name, ".zlib")) continue;
+        std::string stamp = name.substr(prefix.size() + 1);
+        stamp = stamp.substr(0, stamp.size() - 5);
+        std::time_t ts = 0;
+        if (!ParseTimestampText(stamp, &ts)) continue;
+        entries.push_back({entry.path(), ts});
+    }
+
+    const double dayHours = 23.0;
+    const double keepAllHours = dayHours * 6.0;
+    const double keepWeeklyHours = dayHours * 28.0;
+    std::unordered_map<int, BackupEntry> weekly;
+    std::unordered_map<int, BackupEntry> monthly;
+    std::unordered_set<std::string> keep;
+    for (const auto& entry : entries) {
+        double ageHours = std::difftime(now, entry.ts) / 3600.0;
+        if (ageHours < 0) ageHours = 0;
+        if (ageHours <= keepAllHours) {
+            keep.insert(entry.path.string());
+            continue;
+        }
+        std::tm tm = {};
+        localtime_s(&tm, &entry.ts);
+        if (ageHours <= keepWeeklyHours) {
+            int key = YearWeekKey(tm);
+            auto it = weekly.find(key);
+            if (it == weekly.end() || entry.ts > it->second.ts) {
+                weekly[key] = entry;
+            }
+        } else {
+            int key = YearMonthKey(tm);
+            auto it = monthly.find(key);
+            if (it == monthly.end() || entry.ts > it->second.ts) {
+                monthly[key] = entry;
+            }
+        }
+    }
+    for (const auto& kv : weekly) keep.insert(kv.second.path.string());
+    for (const auto& kv : monthly) keep.insert(kv.second.path.string());
+
+    for (const auto& entry : entries) {
+        if (keep.find(entry.path.string()) == keep.end()) {
+            std::error_code ec;
+            std::filesystem::remove(entry.path, ec);
+        }
+    }
+}
+
+static bool BackupTextSnapshot(const std::string& appDataDir,
+                               const ServerProfile& server,
+                               const std::string& label,
+                               const std::string& contents,
+                               std::string* errorOut) {
+    std::string root = appDataDir.empty() ? "." : appDataDir;
+    std::string backupDir = root + "\\backups";
+    CreateDirectoryA(backupDir.c_str(), nullptr);
+    std::string serverDir = backupDir + "\\" + SanitizePathSegment(server.name);
+    CreateDirectoryA(serverDir.c_str(), nullptr);
+
+    std::time_t now = std::time(nullptr);
+    std::string filename = SanitizePathSegment(label) + "_" + FormatTimestamp(now) + ".zlib";
+    std::string path = serverDir + "\\" + filename;
+    if (!WriteZlibArchive(path, contents, errorOut)) return false;
+    PruneBackups(serverDir, SanitizePathSegment(label), now);
+    return true;
+}
+
+static bool BackupLocalDiffSnapshot(const std::string& appDataDir,
+                                    const ServerProfile& server,
+                                    const std::string& label,
+                                    const std::string& contents,
+                                    std::string* errorOut) {
+    std::string root = appDataDir.empty() ? "." : appDataDir;
+    std::string backupDir = root + "\\local_diff_backups";
+    CreateDirectoryA(backupDir.c_str(), nullptr);
+    std::string serverDir = backupDir + "\\" + SanitizePathSegment(server.name);
+    CreateDirectoryA(serverDir.c_str(), nullptr);
+
+    std::time_t now = std::time(nullptr);
+    std::string filename = SanitizePathSegment(label) + "_" + FormatTimestamp(now) + ".zlib";
+    std::string path = serverDir + "\\" + filename;
+    if (!WriteZlibArchive(path, contents, errorOut)) return false;
+    PruneBackups(serverDir, SanitizePathSegment(label), now);
+    return true;
+}
+
+static bool ReadLocalFile(const std::string& path, std::string* output, std::string* errorOut) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        if (errorOut) *errorOut = "File not found: " + path;
+        return false;
+    }
+    std::ostringstream oss;
+    oss << in.rdbuf();
+    if (output) *output = oss.str();
+    return true;
+}
+
+static bool WriteLocalFile(const std::string& path, const std::string& contents, std::string* errorOut) {
+    std::filesystem::path fsPath(path);
+    if (fsPath.has_parent_path()) {
+        std::error_code ec;
+        std::filesystem::create_directories(fsPath.parent_path(), ec);
+    }
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        if (errorOut) *errorOut = "Failed to write file: " + path;
+        return false;
+    }
+    out.write(contents.data(), static_cast<std::streamsize>(contents.size()));
+    return true;
+}
+
 static void PushHistory(std::vector<float>& values, float value, size_t maxCount) {
     if (!std::isfinite(value)) return;
     if (values.size() >= maxCount) values.erase(values.begin());
@@ -1247,12 +2276,36 @@ static bool ExecSshCommand(LIBSSH2_SESSION* session,
         if (errorOut) *errorOut = "SSH session missing.";
         return false;
     }
-    LIBSSH2_CHANNEL* channel = libssh2_channel_open_session(session);
+    const int waitStepMs = 10;
+    const int maxWaitMs = 2000;
+
+    LIBSSH2_CHANNEL* channel = nullptr;
+    int waited = 0;
+    while (!channel && waited <= maxWaitMs) {
+        channel = libssh2_channel_open_session(session);
+        if (channel) break;
+        int lastErr = libssh2_session_last_errno(session);
+        if (lastErr != LIBSSH2_ERROR_EAGAIN) {
+            if (errorOut) *errorOut = "Failed to open SSH channel. " + LibSsh2ErrorString(session, lastErr);
+            return false;
+        }
+        Sleep(waitStepMs);
+        waited += waitStepMs;
+    }
     if (!channel) {
-        if (errorOut) *errorOut = "Failed to open SSH channel.";
+        if (errorOut) *errorOut = "Failed to open SSH channel (would block).";
         return false;
     }
-    int rc = libssh2_channel_exec(channel, command.c_str());
+
+    int rc = 0;
+    waited = 0;
+    while (waited <= maxWaitMs) {
+        rc = libssh2_channel_exec(channel, command.c_str());
+        if (rc == 0) break;
+        if (rc != LIBSSH2_ERROR_EAGAIN) break;
+        Sleep(waitStepMs);
+        waited += waitStepMs;
+    }
     if (rc != 0) {
         if (errorOut) *errorOut = "SSH exec failed. " + LibSsh2ErrorString(session, rc);
         libssh2_channel_free(channel);
@@ -1279,6 +2332,8 @@ static bool ExecSshCommand(LIBSSH2_SESSION* session,
         rc = libssh2_channel_read_stderr(channel, buffer, sizeof(buffer));
         if (rc > 0) {
             out.append(buffer, rc);
+        } else if (rc == LIBSSH2_ERROR_EAGAIN) {
+            break;
         } else {
             break;
         }
@@ -1287,6 +2342,86 @@ static bool ExecSshCommand(LIBSSH2_SESSION* session,
     libssh2_channel_free(channel);
     if (output) *output = out;
     return ok;
+}
+
+static bool ExecSshCommandWithExit(LIBSSH2_SESSION* session,
+                                   const std::string& script,
+                                   std::string* output,
+                                   int* exitCode,
+                                   std::string* errorOut) {
+    std::string wrapped = script + "; printf \"\\n__EXIT__:%d\\n\" $?";
+    std::string raw;
+    if (!ExecSshCommand(session, "sh -lc " + ShellEscapeSingleQuotes(wrapped), &raw, errorOut)) {
+        return false;
+    }
+    int code = 0;
+    size_t pos = raw.rfind("__EXIT__:");
+    if (pos != std::string::npos) {
+        size_t end = raw.find('\n', pos);
+        std::string codeText = raw.substr(pos + 9, end == std::string::npos ? std::string::npos : end - (pos + 9));
+        try { code = std::stoi(Trim(codeText)); } catch (...) { code = 0; }
+        size_t lineStart = raw.rfind('\n', pos);
+        if (lineStart == std::string::npos) lineStart = 0; else lineStart += 1;
+        raw.erase(lineStart, (end == std::string::npos ? raw.size() : end + 1) - lineStart);
+    }
+    if (exitCode) *exitCode = code;
+    if (output) *output = raw;
+    return true;
+}
+
+static bool ReadRemoteTextFile(LIBSSH2_SESSION* session,
+                               const std::string& path,
+                               std::string* output,
+                               std::string* errorOut) {
+    if (path.empty()) {
+        if (errorOut) *errorOut = "Remote path not set.";
+        return false;
+    }
+    std::string script = "P=" + ShellEscapeSingleQuotes(path) +
+                         "; if [ -f \"$P\" ]; then cat \"$P\"; else exit 4; fi";
+    std::string out;
+    int code = 0;
+    if (!ExecSshCommandWithExit(session, script, &out, &code, errorOut)) {
+        return false;
+    }
+    if (code != 0) {
+        if (errorOut) *errorOut = "Remote file missing: " + path;
+        return false;
+    }
+    if (output) *output = out;
+    return true;
+}
+
+static bool WriteRemoteTextFile(LIBSSH2_SESSION* session,
+                                const std::string& path,
+                                const std::string& contents,
+                                std::string* errorOut) {
+    if (path.empty()) {
+        if (errorOut) *errorOut = "Remote path not set.";
+        return false;
+    }
+    std::string b64 = Base64Encode(contents);
+    std::ostringstream script;
+    script << "P=" << ShellEscapeSingleQuotes(path) << "; "
+           << "mkdir -p -- \"$(dirname \\\"$P\\\")\"; "
+           << "if command -v base64 >/dev/null 2>&1; then "
+           << "if printf %s " << ShellEscapeSingleQuotes(b64) << " | base64 -d > \"$P\"; then :; "
+           << "elif printf %s " << ShellEscapeSingleQuotes(b64) << " | base64 --decode > \"$P\"; then :; "
+           << "else echo \"base64 decode failed\" >&2; exit 5; fi; "
+           << "else echo \"base64 missing\" >&2; exit 3; fi";
+    std::string out;
+    int code = 0;
+    if (!ExecSshCommandWithExit(session, script.str(), &out, &code, errorOut)) {
+        return false;
+    }
+    if (code != 0) {
+        std::string detail = Trim(out);
+        if (errorOut) {
+            *errorOut = detail.empty() ? "Remote write failed." : ("Remote write failed: " + detail);
+        }
+        return false;
+    }
+    return true;
 }
 
 static std::string BuildSteamCmdInstallCommand(const std::string& installDir, int appId, bool usePreaquatica) {
@@ -1556,6 +2691,7 @@ static std::vector<ParamDef> BuildParamDefs() {
         {"todo/command-line.md", ConfigFile::Params},
         {"todo/gameusersettings/sessionsettings.md", ConfigFile::GameUserSettings},
         {"todo/gameusersettings/serversettings.md", ConfigFile::GameUserSettings},
+        {"todo/gameusersettings/engine-gamesession.md", ConfigFile::GameUserSettings},
         {"todo/gameini/game.ini.md", ConfigFile::GameIni},
     };
 
@@ -1624,7 +2760,26 @@ UiApp::UiApp() {
         ensureCustomValues(servers_.back());
     }
     nextServerId_ = (int)servers_.size() + 1;
-    lastProfilesSnapshot_ = BuildProfilesSnapshot(servers_, defs_, customDefs_);
+    UiPersistedState ui;
+    ui.fileFilter = fileFilter_;
+    ui.categoryFilter = categoryFilter_;
+    ui.gusSectionFilter = gusSectionFilter_;
+    ui.showOnlyEnabled = showOnlyEnabled_;
+    ui.showAdvanced = showAdvanced_;
+    ui.showASA = showASA_;
+    ui.showASE = showASE_;
+    ui.search = search_;
+    ui.sortOrder = sortOrder_;
+    ui.allViewFileFilter = allViewFileFilter_;
+    ui.allViewCategoryFilter = allViewCategoryFilter_;
+    ui.allViewGusSectionFilter = allViewGusSectionFilter_;
+    ui.allViewOnlyEnabled = allViewOnlyEnabled_;
+    ui.allViewShowAdvanced = allViewShowAdvanced_;
+    ui.allViewShowASA = allViewShowASA_;
+    ui.allViewShowASE = allViewShowASE_;
+    ui.allViewSearch = allViewSearch_;
+    ui.allViewSortOrder = allViewSortOrder_;
+    lastProfilesSnapshot_ = BuildProfilesSnapshot(servers_, defs_, customDefs_, ui);
     // Attempt auto-login once on startup if configured.
     for (size_t i = 0; i < servers_.size(); ++i) {
         auto& server = servers_[i];
@@ -1634,6 +2789,20 @@ UiApp::UiApp() {
         activeServer_ = (int)i;
         if (startSshSession(activeServer_, server.ssh)) {
             server.selectedParam = kSshViewId;
+        }
+        if (!server.installDir.empty()) {
+            std::string err;
+            int backups = 0;
+            bool ok = syncFilesFromServer(server, &err, &backups);
+            if (!ok && !err.empty()) {
+                filesSyncOk_ = false;
+                filesSyncStatus_ = err;
+                filesSyncStatusTick_ = GetTickCount64();
+            } else if (ok && backups > 0) {
+                filesSyncOk_ = true;
+                filesSyncStatus_ = "Loaded files. Backed up local differences (" + std::to_string(backups) + ").";
+                filesSyncStatusTick_ = GetTickCount64();
+            }
         }
         startDashboardSession(server);
         break;
@@ -1686,9 +2855,28 @@ std::string UiApp::profilesPath() const {
 
 static std::string BuildProfilesSnapshot(const std::vector<ServerProfile>& servers,
                                          const std::vector<ParamDef>& defs,
-                                         const std::vector<CustomDef>& customDefs) {
+                                         const std::vector<CustomDef>& customDefs,
+                                         const UiPersistedState& ui) {
     std::ostringstream out;
     out << "# ARK Server Manager profiles v1\n";
+    out << "ui.fileFilter=" << static_cast<int>(ui.fileFilter) << "\n";
+    out << "ui.categoryFilter=" << EscapeText(ui.categoryFilter) << "\n";
+    out << "ui.gusSectionFilter=" << ui.gusSectionFilter << "\n";
+    out << "ui.showOnlyEnabled=" << (ui.showOnlyEnabled ? "1" : "0") << "\n";
+    out << "ui.showAdvanced=" << (ui.showAdvanced ? "1" : "0") << "\n";
+    out << "ui.showASA=" << (ui.showASA ? "1" : "0") << "\n";
+    out << "ui.showASE=" << (ui.showASE ? "1" : "0") << "\n";
+    out << "ui.search=" << EscapeText(ui.search) << "\n";
+    out << "ui.sortOrder=" << static_cast<int>(ui.sortOrder) << "\n";
+    out << "ui.allViewFileFilter=" << static_cast<int>(ui.allViewFileFilter) << "\n";
+    out << "ui.allViewCategoryFilter=" << EscapeText(ui.allViewCategoryFilter) << "\n";
+    out << "ui.allViewGusSectionFilter=" << ui.allViewGusSectionFilter << "\n";
+    out << "ui.allViewOnlyEnabled=" << (ui.allViewOnlyEnabled ? "1" : "0") << "\n";
+    out << "ui.allViewShowAdvanced=" << (ui.allViewShowAdvanced ? "1" : "0") << "\n";
+    out << "ui.allViewShowASA=" << (ui.allViewShowASA ? "1" : "0") << "\n";
+    out << "ui.allViewShowASE=" << (ui.allViewShowASE ? "1" : "0") << "\n";
+    out << "ui.allViewSearch=" << EscapeText(ui.allViewSearch) << "\n";
+    out << "ui.allViewSortOrder=" << static_cast<int>(ui.allViewSortOrder) << "\n";
     for (const auto& server : servers) {
         out << "---\n";
         out << "name=" << EscapeText(server.name) << "\n";
@@ -1708,10 +2896,18 @@ static std::string BuildProfilesSnapshot(const std::vector<ServerProfile>& serve
         out << "ssh.verbose=" << (server.ssh.verbose ? "1" : "0") << "\n";
         out << "ssh.passwordOnly=" << (server.ssh.passwordOnly ? "1" : "0") << "\n";
 
+        int kvIndex = 0;
         for (size_t i = 0; i < defs.size() && i < server.values.size(); ++i) {
             const auto& val = server.values[i];
             out << "value." << i << ".enabled=" << (val.enabled ? "1" : "0") << "\n";
             out << "value." << i << ".data=" << EscapeText(ValueToString(defs[i], val)) << "\n";
+            if (val.enabled) {
+                out << "kv." << kvIndex << ".file=" << EscapeText(ToFileString(defs[i].file)) << "\n";
+                out << "kv." << kvIndex << ".key=" << EscapeText(defs[i].key) << "\n";
+                out << "kv." << kvIndex << ".enabled=1\n";
+                out << "kv." << kvIndex << ".data=" << EscapeText(ValueToString(defs[i], val)) << "\n";
+                kvIndex++;
+            }
         }
         for (size_t i = 0; i < customDefs.size() && i < server.customValues.size(); ++i) {
             const auto& val = server.customValues[i];
@@ -1728,14 +2924,71 @@ void UiApp::loadProfiles() {
 
     servers_.clear();
 
+    struct PendingKv {
+        std::string file;
+        std::string key;
+        std::string data;
+        bool enabled = true;
+        bool hasFile = false;
+        bool hasKey = false;
+        bool hasData = false;
+        bool hasEnabled = false;
+    };
+    std::unordered_map<int, PendingKv> pendingKv;
+
+    auto applyPendingKv = [&](ServerProfile& server) {
+        if (pendingKv.empty()) return;
+        for (const auto& it : pendingKv) {
+            const auto& kv = it.second;
+            if (!kv.hasFile || !kv.hasKey) continue;
+            ConfigFile file = ParseFileString(kv.file);
+            std::string keyLower = ToLower(kv.key);
+            std::string keyTrim = keyLower;
+            if (!keyTrim.empty() && (keyTrim[0] == '-' || keyTrim[0] == '?')) keyTrim.erase(0, 1);
+            bool applied = false;
+            for (size_t i = 0; i < defs_.size() && i < server.values.size(); ++i) {
+                const auto& def = defs_[i];
+                if (def.file != file) continue;
+                std::string defKeyLower = ToLower(def.key);
+                std::string defKeyTrim = defKeyLower;
+                if (!defKeyTrim.empty() && (defKeyTrim[0] == '-' || defKeyTrim[0] == '?')) defKeyTrim.erase(0, 1);
+                if (defKeyLower != keyLower && defKeyLower != keyTrim &&
+                    defKeyTrim != keyLower && defKeyTrim != keyTrim) {
+                    continue;
+                }
+                ParamValue v = server.values[i];
+                if (kv.hasData) {
+                    if (!ParseValueInto(def.type, def.enumOptions, kv.data, v)) {
+                        v = server.values[i];
+                    }
+                }
+                v.enabled = kv.hasEnabled ? kv.enabled : true;
+                server.values[i] = v;
+                applied = true;
+                break;
+            }
+            if (!applied) continue;
+        }
+    };
+
     auto pushServer = [&](ServerProfile& server, bool hasData) {
         if (!hasData) return;
+        applyPendingKv(server);
         ensureCustomValues(server);
         servers_.push_back(server);
+        pendingKv.clear();
     };
 
     ServerProfile current = makeDefaultServer("Server 1");
     bool hasServerData = false;
+
+    auto setSearchText = [](char* dest, size_t cap, const std::string& value) {
+        if (!dest || cap == 0) return;
+        std::snprintf(dest, cap, "%s", value.c_str());
+    };
+    auto toInt = [](const std::string& text, int fallback) {
+        try { return std::stoi(text); } catch (...) { return fallback; }
+    };
 
     std::string line;
     while (std::getline(in, line)) {
@@ -1746,6 +2999,7 @@ void UiApp::loadProfiles() {
             pushServer(current, hasServerData);
             current = makeDefaultServer("Server " + std::to_string((int)servers_.size() + 1));
             hasServerData = false;
+            pendingKv.clear();
             continue;
         }
         size_t eq = trimmed.find('=');
@@ -1753,6 +3007,50 @@ void UiApp::loadProfiles() {
         std::string key = Trim(trimmed.substr(0, eq));
         std::string value = UnescapeText(Trim(trimmed.substr(eq + 1)));
         if (key.empty()) continue;
+        if (StartsWith(key, "ui.")) {
+            if (key == "ui.fileFilter") {
+                int v = ClampInt(toInt(value, (int)fileFilter_), 0, (int)ConfigFile::GameIni);
+                fileFilter_ = static_cast<ConfigFile>(v);
+            } else if (key == "ui.categoryFilter") {
+                categoryFilter_ = value;
+            } else if (key == "ui.gusSectionFilter") {
+                gusSectionFilter_ = ClampInt(toInt(value, gusSectionFilter_), 0, 3);
+            } else if (key == "ui.showOnlyEnabled") {
+                showOnlyEnabled_ = ParseBool(value);
+            } else if (key == "ui.showAdvanced") {
+                showAdvanced_ = ParseBool(value);
+            } else if (key == "ui.showASA") {
+                showASA_ = ParseBool(value);
+            } else if (key == "ui.showASE") {
+                showASE_ = ParseBool(value);
+            } else if (key == "ui.search") {
+                setSearchText(search_, sizeof(search_), value);
+            } else if (key == "ui.sortOrder") {
+                int v = ClampInt(toInt(value, (int)sortOrder_), 0, (int)ParamSort::Key);
+                sortOrder_ = static_cast<ParamSort>(v);
+            } else if (key == "ui.allViewFileFilter") {
+                int v = ClampInt(toInt(value, (int)allViewFileFilter_), 0, (int)ConfigFile::GameIni);
+                allViewFileFilter_ = static_cast<ConfigFile>(v);
+            } else if (key == "ui.allViewCategoryFilter") {
+                allViewCategoryFilter_ = value;
+            } else if (key == "ui.allViewGusSectionFilter") {
+                allViewGusSectionFilter_ = ClampInt(toInt(value, allViewGusSectionFilter_), 0, 3);
+            } else if (key == "ui.allViewOnlyEnabled") {
+                allViewOnlyEnabled_ = ParseBool(value);
+            } else if (key == "ui.allViewShowAdvanced") {
+                allViewShowAdvanced_ = ParseBool(value);
+            } else if (key == "ui.allViewShowASA") {
+                allViewShowASA_ = ParseBool(value);
+            } else if (key == "ui.allViewShowASE") {
+                allViewShowASE_ = ParseBool(value);
+            } else if (key == "ui.allViewSearch") {
+                setSearchText(allViewSearch_, sizeof(allViewSearch_), value);
+            } else if (key == "ui.allViewSortOrder") {
+                int v = ClampInt(toInt(value, (int)allViewSortOrder_), 0, (int)ParamSort::Key);
+                allViewSortOrder_ = static_cast<ParamSort>(v);
+            }
+            continue;
+        }
         hasServerData = true;
 
         if (key == "name") {
@@ -1801,6 +3099,27 @@ void UiApp::loadProfiles() {
             } else if (field == "data") {
                 ParseValueInto(defs_[id].type, defs_[id].enumOptions, value, current.values[id]);
             }
+        } else if (StartsWith(key, "kv.")) {
+            size_t dot = key.find('.', 3);
+            if (dot == std::string::npos) continue;
+            std::string idText = key.substr(3, dot - 3);
+            std::string field = key.substr(dot + 1);
+            int id = 0;
+            try { id = std::stoi(idText); } catch (...) { continue; }
+            auto& kv = pendingKv[id];
+            if (field == "file") {
+                kv.file = value;
+                kv.hasFile = true;
+            } else if (field == "key") {
+                kv.key = value;
+                kv.hasKey = true;
+            } else if (field == "enabled") {
+                kv.enabled = ParseBool(value);
+                kv.hasEnabled = true;
+            } else if (field == "data") {
+                kv.data = value;
+                kv.hasData = true;
+            }
         } else if (StartsWith(key, "custom.")) {
             size_t dot = key.find('.', 7);
             if (dot == std::string::npos) continue;
@@ -1839,7 +3158,26 @@ void UiApp::saveProfilesIfNeeded() {
     if (now - lastProfilesCheckTick_ < 500) return;
     lastProfilesCheckTick_ = now;
 
-    std::string snapshot = BuildProfilesSnapshot(servers_, defs_, customDefs_);
+    UiPersistedState ui;
+    ui.fileFilter = fileFilter_;
+    ui.categoryFilter = categoryFilter_;
+    ui.gusSectionFilter = gusSectionFilter_;
+    ui.showOnlyEnabled = showOnlyEnabled_;
+    ui.showAdvanced = showAdvanced_;
+    ui.showASA = showASA_;
+    ui.showASE = showASE_;
+    ui.search = search_;
+    ui.sortOrder = sortOrder_;
+    ui.allViewFileFilter = allViewFileFilter_;
+    ui.allViewCategoryFilter = allViewCategoryFilter_;
+    ui.allViewGusSectionFilter = allViewGusSectionFilter_;
+    ui.allViewOnlyEnabled = allViewOnlyEnabled_;
+    ui.allViewShowAdvanced = allViewShowAdvanced_;
+    ui.allViewShowASA = allViewShowASA_;
+    ui.allViewShowASE = allViewShowASE_;
+    ui.allViewSearch = allViewSearch_;
+    ui.allViewSortOrder = allViewSortOrder_;
+    std::string snapshot = BuildProfilesSnapshot(servers_, defs_, customDefs_, ui);
     if (snapshot == lastProfilesSnapshot_) return;
 
     std::ofstream out(profilesPath(), std::ios::trunc);
@@ -1957,12 +3295,13 @@ std::vector<std::string> UiApp::buildCategories(ConfigFile fileFilter) const {
 }
 
 std::vector<int> UiApp::buildFilteredList(const ServerProfile& server) const {
-    return buildFilteredList(server, fileFilter_, categoryFilter_, showOnlyEnabled_, showAdvanced_, search_);
+    return buildFilteredList(server, fileFilter_, categoryFilter_, gusSectionFilter_, showOnlyEnabled_, showAdvanced_, search_);
 }
 
 std::vector<int> UiApp::buildFilteredList(const ServerProfile& server,
                                           ConfigFile fileFilter,
                                           const std::string& categoryFilter,
+                                          int gusSectionFilter,
                                           bool onlyEnabled,
                                           bool showAdvanced,
                                           const char* search) const {
@@ -1973,6 +3312,9 @@ std::vector<int> UiApp::buildFilteredList(const ServerProfile& server,
         const auto& val = server.values[i];
         if (!passesPlatformFilter(def, showASA_, showASE_)) continue;
         if (fileFilter != ConfigFile::All && def.file != fileFilter) continue;
+        if (fileFilter == ConfigFile::GameUserSettings && gusSectionFilter > 0) {
+            if (GusSectionIndex(def) != gusSectionFilter) continue;
+        }
         if (!categoryFilter.empty() && categoryFilter != "All" && def.category != categoryFilter) continue;
         if (!showAdvanced && def.advanced) continue;
         if (onlyEnabled && !val.enabled) continue;
@@ -1984,6 +3326,48 @@ std::vector<int> UiApp::buildFilteredList(const ServerProfile& server,
             }
         }
         out.push_back((int)i);
+    }
+    if (out.size() > 1) {
+        ParamSort sortOrder = sortOrder_;
+        std::sort(out.begin(), out.end(), [&](int a, int b) {
+            const auto& da = defs_[a];
+            const auto& db = defs_[b];
+            const auto& va = server.values[a];
+            const auto& vb = server.values[b];
+            auto nameA = ToLower(da.name);
+            auto nameB = ToLower(db.name);
+            auto keyA = ToLower(da.key);
+            auto keyB = ToLower(db.key);
+            switch (sortOrder) {
+                case ParamSort::NameDesc:
+                    if (nameA != nameB) return nameA > nameB;
+                    break;
+                case ParamSort::Category: {
+                    std::string catA = ToLower(da.category);
+                    std::string catB = ToLower(db.category);
+                    if (catA != catB) return catA < catB;
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+                }
+                case ParamSort::File:
+                    if (da.file != db.file) return static_cast<int>(da.file) < static_cast<int>(db.file);
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+                case ParamSort::Enabled:
+                    if (va.enabled != vb.enabled) return va.enabled && !vb.enabled;
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+                case ParamSort::Key:
+                    if (keyA != keyB) return keyA < keyB;
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+                case ParamSort::NameAsc:
+                default:
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+            }
+            return a < b;
+        });
     }
     return out;
 }
@@ -2242,7 +3626,11 @@ bool UiApp::startSshSession(int serverIndex, const SshConfig& cfg) {
         while (!sshSession_.stop) {
             bool didWork = false;
             for (;;) {
-                int rc = libssh2_channel_read(channel, buffer, (int)sizeof(buffer));
+                int rc = 0;
+                {
+                    std::lock_guard<std::mutex> lock(sshSession_.sessionMutex);
+                    rc = libssh2_channel_read(channel, buffer, (int)sizeof(buffer));
+                }
                 if (rc > 0) {
                     didWork = true;
                     std::string chunk(buffer, buffer + rc);
@@ -2278,7 +3666,11 @@ bool UiApp::startSshSession(int serverIndex, const SshConfig& cfg) {
                 didWork = true;
                 size_t offset = 0;
                 while (offset < toSend.size() && !sshSession_.stop) {
-                    int rc = libssh2_channel_write(channel, toSend.data() + offset, (int)(toSend.size() - offset));
+                    int rc = 0;
+                    {
+                        std::lock_guard<std::mutex> lock(sshSession_.sessionMutex);
+                        rc = libssh2_channel_write(channel, toSend.data() + offset, (int)(toSend.size() - offset));
+                    }
                     if (rc > 0) {
                         offset += (size_t)rc;
                     } else if (rc == LIBSSH2_ERROR_EAGAIN) {
@@ -2294,7 +3686,12 @@ bool UiApp::startSshSession(int serverIndex, const SshConfig& cfg) {
                 }
             }
 
-            if (libssh2_channel_eof(channel)) {
+            bool atEof = false;
+            {
+                std::lock_guard<std::mutex> lock(sshSession_.sessionMutex);
+                atEof = libssh2_channel_eof(channel) != 0;
+            }
+            if (atEof) {
                 break;
             }
             if (!didWork) {
@@ -2320,14 +3717,20 @@ void UiApp::stopSshSession() {
 
     LIBSSH2_CHANNEL* channel = reinterpret_cast<LIBSSH2_CHANNEL*>(sshSession_.channel);
     if (channel) {
-        libssh2_channel_close(channel);
-        libssh2_channel_free(channel);
+        {
+            std::lock_guard<std::mutex> lock(sshSession_.sessionMutex);
+            libssh2_channel_close(channel);
+            libssh2_channel_free(channel);
+        }
         sshSession_.channel = nullptr;
     }
     LIBSSH2_SESSION* session = reinterpret_cast<LIBSSH2_SESSION*>(sshSession_.session);
     if (session) {
-        libssh2_session_disconnect(session, "Client disconnect");
-        libssh2_session_free(session);
+        {
+            std::lock_guard<std::mutex> lock(sshSession_.sessionMutex);
+            libssh2_session_disconnect(session, "Client disconnect");
+            libssh2_session_free(session);
+        }
         sshSession_.session = nullptr;
     }
     if (sock != INVALID_SOCKET) {
@@ -2391,6 +3794,352 @@ void UiApp::stopDashboardSession(bool manual) {
         dashboard_.connected = false;
         dashboard_.status = "Stopped";
         dashboard_.manualStop = manual;
+    }
+}
+
+void UiApp::stopFileSyncSession() {
+    if (!fileSync_.running) {
+        return;
+    }
+    fileSync_.stop = true;
+    if (fileSync_.thread.joinable()) {
+        fileSync_.thread.join();
+    }
+    fileSync_.running = false;
+    fileSync_.serverIndex = -1;
+    {
+        std::lock_guard<std::mutex> lock(fileSync_.mutex);
+        fileSync_.status = "Stopped";
+        fileSync_.ok = true;
+        fileSync_.statusTick = GetTickCount64();
+        fileSync_.generation = 0;
+        fileSync_.pendingPull = false;
+        fileSync_.lastPullTick = 0;
+        fileSync_.installDir.clear();
+        fileSync_.paramsText.clear();
+        fileSync_.gusText.clear();
+        fileSync_.gameIniText.clear();
+        fileSync_.lastPushedParams.clear();
+        fileSync_.lastPushedGus.clear();
+        fileSync_.lastPushedGameIni.clear();
+    }
+}
+
+void UiApp::startFileSyncSession(ServerProfile& server) {
+    stopFileSyncSession();
+    if (!server.installViaSsh || server.ssh.host.empty() || server.ssh.user.empty()) {
+        std::lock_guard<std::mutex> lock(fileSync_.mutex);
+        fileSync_.status = "SSH not configured.";
+        fileSync_.ok = false;
+        fileSync_.statusTick = GetTickCount64();
+        return;
+    }
+
+    fileSync_.stop = false;
+    fileSync_.running = true;
+    fileSync_.serverIndex = activeServer_;
+    if (!server.installDir.empty()) {
+        std::string err;
+        int backups = 0;
+        bool pulled = syncFilesFromServer(server, &err, &backups);
+        if (!pulled && !err.empty()) {
+            filesSyncOk_ = false;
+            filesSyncStatus_ = err;
+            filesSyncStatusTick_ = GetTickCount64();
+        } else if (pulled) {
+            filesSyncOk_ = true;
+            if (backups > 0) {
+                filesSyncStatus_ = "Loaded from server. Backed up local differences (" + std::to_string(backups) + ").";
+            } else {
+                filesSyncStatus_ = "Loaded from server.";
+            }
+            filesSyncStatusTick_ = GetTickCount64();
+        }
+    }
+    std::string seedParams = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::Params, server.installViaSsh);
+    std::string seedGus = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameUserSettings, server.installViaSsh);
+    std::string seedGameIni = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameIni, server.installViaSsh);
+    {
+        std::lock_guard<std::mutex> lock(fileSync_.mutex);
+        fileSync_.status = "Idle";
+        fileSync_.ok = true;
+        fileSync_.statusTick = GetTickCount64();
+        fileSync_.generation = 0;
+        fileSync_.pendingPull = server.installDir.empty();
+        fileSync_.lastPullTick = GetTickCount64();
+        fileSync_.installDir = server.installDir;
+        fileSync_.ssh = server.ssh;
+        fileSync_.includeParams = server.files.includeParams;
+        fileSync_.includeGus = server.files.includeGus;
+        fileSync_.includeGameIni = server.files.includeGameIni;
+        fileSync_.allowParams = server.files.includeParams &&
+                                server.files.paramsUnknown == 0 &&
+                                server.files.paramsInvalid.empty();
+        fileSync_.allowGus = server.files.includeGus &&
+                             server.files.gusUnknown == 0 &&
+                             server.files.gusInvalid.empty();
+        fileSync_.allowGameIni = server.files.includeGameIni &&
+                                 server.files.gameIniUnknown == 0 &&
+                                 server.files.gameIniInvalid.empty();
+        fileSync_.paramsText = seedParams;
+        fileSync_.gusText = seedGus;
+        fileSync_.gameIniText = seedGameIni;
+        fileSync_.lastPushedParams = seedParams;
+        fileSync_.lastPushedGus = seedGus;
+        fileSync_.lastPushedGameIni = seedGameIni;
+    }
+
+    std::string appDataDir = appDataDir_;
+    fileSync_.thread = std::thread([this, appDataDir]() {
+        uint64_t lastHandled = 0;
+        while (!fileSync_.stop) {
+            uint64_t generation = 0;
+            std::string installDir;
+            SshConfig ssh;
+            bool includeParams = false;
+            bool includeGus = false;
+            bool includeGameIni = false;
+            bool allowParams = false;
+            bool allowGus = false;
+            bool allowGameIni = false;
+            bool pendingPull = false;
+            std::string paramsText;
+            std::string gusText;
+            std::string gameIniText;
+            std::string lastPushedParams;
+            std::string lastPushedGus;
+            std::string lastPushedGameIni;
+            {
+                std::lock_guard<std::mutex> lock(fileSync_.mutex);
+                generation = fileSync_.generation;
+                installDir = fileSync_.installDir;
+                ssh = fileSync_.ssh;
+                includeParams = fileSync_.includeParams;
+                includeGus = fileSync_.includeGus;
+                includeGameIni = fileSync_.includeGameIni;
+                allowParams = fileSync_.allowParams;
+                allowGus = fileSync_.allowGus;
+                allowGameIni = fileSync_.allowGameIni;
+                pendingPull = fileSync_.pendingPull;
+                paramsText = fileSync_.paramsText;
+                gusText = fileSync_.gusText;
+                gameIniText = fileSync_.gameIniText;
+                lastPushedParams = fileSync_.lastPushedParams;
+                lastPushedGus = fileSync_.lastPushedGus;
+                lastPushedGameIni = fileSync_.lastPushedGameIni;
+            }
+
+            if (generation == lastHandled) {
+                Sleep(100);
+                continue;
+            }
+
+            if (installDir.empty()) {
+                std::lock_guard<std::mutex> lock(fileSync_.mutex);
+                fileSync_.status = "Install path not set.";
+                fileSync_.ok = false;
+                fileSync_.statusTick = GetTickCount64();
+                lastHandled = generation;
+                continue;
+            }
+
+            if (pendingPull) {
+                std::lock_guard<std::mutex> lock(fileSync_.mutex);
+                fileSync_.status = "Waiting for initial pull.";
+                fileSync_.ok = true;
+                fileSync_.statusTick = GetTickCount64();
+                lastHandled = generation;
+                continue;
+            }
+
+            if (!includeParams && !includeGus && !includeGameIni) {
+                std::lock_guard<std::mutex> lock(fileSync_.mutex);
+                fileSync_.status = "Auto-sync paused (read-only disabled).";
+                fileSync_.ok = true;
+                fileSync_.statusTick = GetTickCount64();
+                lastHandled = generation;
+                continue;
+            }
+            if (!allowParams && !allowGus && !allowGameIni) {
+                std::lock_guard<std::mutex> lock(fileSync_.mutex);
+                fileSync_.status = "Auto-sync paused (unknown settings present).";
+                fileSync_.ok = true;
+                fileSync_.statusTick = GetTickCount64();
+                lastHandled = generation;
+                continue;
+            }
+
+            LIBSSH2_SESSION* session = nullptr;
+            SOCKET sock = INVALID_SOCKET;
+            bool usingActiveSession = false;
+            auto canUseActiveSession = [&]() -> bool {
+                if (!sshSession_.active || !sshSession_.session) return false;
+                if (sshSession_.serverIndex != fileSync_.serverIndex) return false;
+                if (sshSession_.serverIndex < 0 || sshSession_.serverIndex >= (int)servers_.size()) return false;
+                const auto& active = servers_[sshSession_.serverIndex];
+                int activePort = ParsePortOrDefault(active.ssh.port, 22);
+                int targetPort = ParsePortOrDefault(ssh.port, 22);
+                return active.ssh.host == ssh.host &&
+                       active.ssh.user == ssh.user &&
+                       activePort == targetPort;
+            };
+            if (canUseActiveSession()) {
+                session = reinterpret_cast<LIBSSH2_SESSION*>(sshSession_.session);
+                usingActiveSession = true;
+            } else {
+                std::string err;
+                if (!OpenSshSessionBlocking(ssh, appDataDir, &session, &sock, &err)) {
+                    if (canUseActiveSession()) {
+                        session = reinterpret_cast<LIBSSH2_SESSION*>(sshSession_.session);
+                        usingActiveSession = true;
+                    } else {
+                        std::lock_guard<std::mutex> lock(fileSync_.mutex);
+                        fileSync_.status = err.empty() ? "SSH connect failed." : err;
+                        fileSync_.ok = false;
+                        fileSync_.statusTick = GetTickCount64();
+                        lastHandled = generation;
+                        continue;
+                    }
+                }
+            }
+
+            bool ok = true;
+            std::string statusErr;
+            ServerProfile tmp;
+            tmp.installDir = installDir;
+
+            auto pushIfChanged = [&](ConfigFile file, const std::string& text, std::string& lastPushed) {
+                if (text == lastPushed) return;
+                std::string path = BuildServerFilePath(tmp, file, true);
+                if (path.empty()) {
+                    ok = false;
+                    statusErr = "Missing remote path for " + std::string(FileLabel(file));
+                    return;
+                }
+                std::string writeErr;
+                bool wrote = false;
+                if (usingActiveSession) {
+                    std::lock_guard<std::mutex> lock(sshSession_.sessionMutex);
+                    wrote = WriteRemoteTextFile(session, path, text, &writeErr);
+                } else {
+                    wrote = WriteRemoteTextFile(session, path, text, &writeErr);
+                }
+                if (!wrote) {
+                    ok = false;
+                    statusErr = writeErr.empty() ? ("Failed to write " + std::string(FileLabel(file))) : writeErr;
+                    return;
+                }
+                lastPushed = text;
+            };
+
+            if (allowParams) {
+                pushIfChanged(ConfigFile::Params, paramsText, lastPushedParams);
+            }
+            if (ok && allowGus) {
+                pushIfChanged(ConfigFile::GameUserSettings, gusText, lastPushedGus);
+            }
+            if (ok && allowGameIni) {
+                pushIfChanged(ConfigFile::GameIni, gameIniText, lastPushedGameIni);
+            }
+
+            if (!usingActiveSession) {
+                CloseSshSessionBlocking(session, sock);
+            }
+
+            {
+                std::lock_guard<std::mutex> lock(fileSync_.mutex);
+                fileSync_.lastPushedParams = lastPushedParams;
+                fileSync_.lastPushedGus = lastPushedGus;
+                fileSync_.lastPushedGameIni = lastPushedGameIni;
+                if (ok) {
+                    fileSync_.status = "Auto-synced.";
+                    fileSync_.ok = true;
+                } else {
+                    fileSync_.status = statusErr.empty() ? "Auto-sync failed." : statusErr;
+                    fileSync_.ok = false;
+                }
+                fileSync_.statusTick = GetTickCount64();
+            }
+
+            lastHandled = generation;
+        }
+    });
+}
+
+void UiApp::queueFileSync(ServerProfile& server,
+                          const std::string& desiredParams,
+                          const std::string& desiredGus,
+                          const std::string& desiredGameIni) {
+    if (!fileSync_.running || fileSync_.serverIndex != activeServer_) return;
+
+    std::lock_guard<std::mutex> lock(fileSync_.mutex);
+    bool changed = false;
+    if (fileSync_.installDir != server.installDir) {
+        fileSync_.installDir = server.installDir;
+        fileSync_.pendingPull = !server.installDir.empty();
+        changed = true;
+    }
+    if (fileSync_.ssh.host != server.ssh.host ||
+        fileSync_.ssh.user != server.ssh.user ||
+        fileSync_.ssh.port != server.ssh.port ||
+        fileSync_.ssh.useKey != server.ssh.useKey ||
+        fileSync_.ssh.keyPath != server.ssh.keyPath ||
+        fileSync_.ssh.autoSendPassword != server.ssh.autoSendPassword ||
+        fileSync_.ssh.passwordOnly != server.ssh.passwordOnly) {
+        fileSync_.ssh = server.ssh;
+        changed = true;
+    }
+    if (fileSync_.includeParams != server.files.includeParams) {
+        fileSync_.includeParams = server.files.includeParams;
+        changed = true;
+    }
+    if (fileSync_.includeGus != server.files.includeGus) {
+        fileSync_.includeGus = server.files.includeGus;
+        changed = true;
+    }
+    if (fileSync_.includeGameIni != server.files.includeGameIni) {
+        fileSync_.includeGameIni = server.files.includeGameIni;
+        changed = true;
+    }
+
+    bool allowParams = server.files.includeParams &&
+                       server.files.paramsUnknown == 0 &&
+                       server.files.paramsInvalid.empty();
+    bool allowGus = server.files.includeGus &&
+                    server.files.gusUnknown == 0 &&
+                    server.files.gusInvalid.empty();
+    bool allowGameIni = server.files.includeGameIni &&
+                        server.files.gameIniUnknown == 0 &&
+                        server.files.gameIniInvalid.empty();
+
+    if (fileSync_.allowParams != allowParams) {
+        fileSync_.allowParams = allowParams;
+        changed = true;
+    }
+    if (fileSync_.allowGus != allowGus) {
+        fileSync_.allowGus = allowGus;
+        changed = true;
+    }
+    if (fileSync_.allowGameIni != allowGameIni) {
+        fileSync_.allowGameIni = allowGameIni;
+        changed = true;
+    }
+
+    if (allowParams && fileSync_.paramsText != desiredParams) {
+        fileSync_.paramsText = desiredParams;
+        changed = true;
+    }
+    if (allowGus && fileSync_.gusText != desiredGus) {
+        fileSync_.gusText = desiredGus;
+        changed = true;
+    }
+    if (allowGameIni && fileSync_.gameIniText != desiredGameIni) {
+        fileSync_.gameIniText = desiredGameIni;
+        changed = true;
+    }
+
+    if (changed) {
+        fileSync_.generation++;
     }
 }
 
@@ -2938,6 +4687,27 @@ void UiApp::drawNavPanel(ServerProfile& server, const std::vector<int>& filtered
         ImGui::Checkbox("ASA", &showASA_);
         ImGui::SameLine();
         ImGui::Checkbox("ASE", &showASE_);
+        if (fileFilter_ != ConfigFile::GameUserSettings) {
+            gusSectionFilter_ = 0;
+        }
+        if (fileFilter_ == ConfigFile::GameUserSettings) {
+            int sectionIndex = gusSectionFilter_;
+            if (ImGui::Combo("Section", &sectionIndex, kGusSectionLabels, IM_ARRAYSIZE(kGusSectionLabels))) {
+                gusSectionFilter_ = sectionIndex;
+            }
+        }
+        int sortIndex = static_cast<int>(sortOrder_);
+        const char* sortItems[] = {
+            "Name (A-Z)",
+            "Name (Z-A)",
+            "Category",
+            "File",
+            "Enabled first",
+            "Key"
+        };
+        if (ImGui::Combo("Sort by", &sortIndex, sortItems, IM_ARRAYSIZE(sortItems))) {
+            sortOrder_ = static_cast<ParamSort>(sortIndex);
+        }
     }
 
     if (ImGui::CollapsingHeader("Parameters", ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -3150,6 +4920,33 @@ void UiApp::drawNavPanel(ServerProfile& server, const std::vector<int>& filtered
             ImGui::EndPopup();
         }
     }
+
+    if (ImGui::CollapsingHeader("Hardcoded")) {
+        ImGui::TextDisabled("Auto-generated entries from GameUserSettings.ini (not pushed).");
+        if (!server.files.gusSupplyCrateOverrides.empty()) {
+            ImGui::Separator();
+            ImGui::TextUnformatted("ConfigOverrideSupplyCrateItems");
+            ImGui::TextDisabled("Detected in GameUserSettings.ini. These are not parsed or pushed.");
+            std::string supplyText;
+            for (const auto& entry : server.files.gusSupplyCrateOverrides) {
+                if (entry.empty()) continue;
+                if (!supplyText.empty()) supplyText.push_back('\n');
+                supplyText += "ConfigOverrideSupplyCrateItems=" + entry;
+            }
+            if (supplyText.empty()) {
+                ImGui::TextDisabled("No entries detected.");
+            } else {
+                ImGuiInputTextFlags flags = ImGuiInputTextFlags_ReadOnly;
+                InputTextMultilineString("##hardcoded_supplycrates", &supplyText, ImVec2(0, 140), flags);
+            }
+        }
+        if (server.files.gusClientText.empty()) {
+            ImGui::TextDisabled("No client-only settings detected yet. Load from server to populate.");
+        } else {
+            ImGuiInputTextFlags flags = ImGuiInputTextFlags_ReadOnly;
+            InputTextMultilineString("##client_settings", &server.files.gusClientText, ImVec2(0, 140), flags);
+        }
+    }
     ImGui::EndChild();
 }
 
@@ -3185,6 +4982,70 @@ void UiApp::drawParamEditor(const ParamDef& def, ParamValue& value) {
     ImGui::TextDisabled("Default: %s", defText.c_str());
 
     ImGui::Spacing();
+    if (def.type == ParamType::StringList && IsSupplyCrateOverrideKey(def.key)) {
+        ImGui::TextUnformatted("Supply Crate Overrides");
+        ImGui::TextDisabled("Each entry is one ConfigOverrideSupplyCrateItems=(...) value.");
+        if (ImGui::Button("+ Add Entry")) {
+            value.list.push_back("");
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Paste Lines")) {
+            const char* clip = ImGui::GetClipboardText();
+            if (clip && clip[0]) {
+                std::istringstream in(clip);
+                std::string line;
+                while (std::getline(in, line)) {
+                    std::string trimmed = Trim(line);
+                    if (trimmed.empty()) continue;
+                    size_t eq = trimmed.find('=');
+                    if (eq != std::string::npos &&
+                        ToLower(Trim(trimmed.substr(0, eq))) == "configoverridesupplycrateitems") {
+                        trimmed = Trim(trimmed.substr(eq + 1));
+                    }
+                    value.list.push_back(trimmed);
+                }
+            }
+        }
+        ImGui::Separator();
+
+        int removeIndex = -1;
+        ImGui::BeginChild("SupplyCrateList", ImVec2(0, 200), true);
+        for (size_t i = 0; i < value.list.size(); ++i) {
+            ImGui::PushID((int)i);
+            std::string header = "Entry " + std::to_string(i + 1);
+            bool open = ImGui::TreeNode(header.c_str());
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Remove")) {
+                removeIndex = (int)i;
+            }
+            if (open) {
+                InputTextMultilineString("##crate_raw", &value.list[i], ImVec2(0, 120));
+                std::string err;
+                size_t pos = 0;
+                UeStructNode parsed;
+                if (!value.list[i].empty() && ParseUeValue(value.list[i], pos, parsed, err)) {
+                    SkipUeWs(value.list[i], pos);
+                    if (pos < value.list[i].size()) {
+                        ImGui::TextColored(ImVec4(0.95f, 0.65f, 0.25f, 1.0f),
+                                           "Parse warning: trailing text at %zu", pos + 1);
+                    }
+                    ImGui::Separator();
+                    ImGui::TextDisabled("Parsed preview");
+                    DrawUeValueTree(parsed);
+                } else if (!value.list[i].empty()) {
+                    ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.45f, 1.0f),
+                                       "Parse error: %s", err.c_str());
+                }
+                ImGui::TreePop();
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndChild();
+        if (removeIndex >= 0 && removeIndex < (int)value.list.size()) {
+            value.list.erase(value.list.begin() + removeIndex);
+        }
+        return;
+    }
     switch (def.type) {
         case ParamType::Bool: {
             bool current = value.b;
@@ -3608,6 +5469,387 @@ void UiApp::drawFolderPickerPopup() {
     }
 }
 
+bool UiApp::syncFilesFromServer(ServerProfile& server,
+                                std::string* errorOut,
+                                int* backupCountOut,
+                                const std::string* desiredParams,
+                                const std::string* desiredGus,
+                                const std::string* desiredGameIni,
+                                bool protectOverrides,
+                                bool* reappliedOut) {
+    bool remote = server.installViaSsh;
+    if (server.installDir.empty()) {
+        if (errorOut) *errorOut = "Install path not set.";
+        return false;
+    }
+    if (remote && (server.ssh.host.empty() || server.ssh.user.empty())) {
+        if (errorOut) *errorOut = "SSH host/user not set.";
+        return false;
+    }
+
+    bool ok = true;
+    int backupCount = 0;
+    int reappliedCount = 0;
+    std::vector<std::string> errors;
+
+    auto hasOverridesForFile = [&](ConfigFile file) -> bool {
+        for (size_t i = 0; i < defs_.size() && i < server.values.size(); ++i) {
+            if (defs_[i].file != file) continue;
+            if (server.values[i].enabled) return true;
+        }
+        for (size_t i = 0; i < customDefs_.size() && i < server.customValues.size(); ++i) {
+            if (customDefs_[i].file != file) continue;
+            if (server.customValues[i].enabled) return true;
+        }
+        return false;
+    };
+
+    auto computeUnknowns = [&](ConfigFile file,
+                               const std::string& text,
+                               int& knownOut,
+                               int& unknownOut,
+                               std::vector<std::string>& invalidOut) {
+        std::unordered_map<std::string, std::string> parsed;
+        invalidOut.clear();
+        if (file == ConfigFile::Params) {
+            parsed = ParseParamsTextWithErrors(text, invalidOut);
+        } else if (file == ConfigFile::GameUserSettings) {
+            std::string clientText;
+            parsed = ParseIniTextWithErrorsAndClientSections(text, invalidOut, &clientText);
+        } else {
+            parsed = ParseIniTextWithErrors(text, invalidOut);
+        }
+        knownOut = 0;
+        unknownOut = 0;
+        for (const auto& kv : parsed) {
+            bool matched = false;
+            if (file == ConfigFile::GameUserSettings && IsSupplyCrateOverrideKey(kv.first)) {
+                matched = true;
+            }
+            if (!matched) {
+                for (const auto& def : defs_) {
+                    if (def.file != file) continue;
+                    std::string key = def.key;
+                    if (!key.empty() && (key[0] == '-' || key[0] == '?')) key.erase(0, 1);
+                    if (ToLower(key) == kv.first) {
+                        matched = true;
+                        break;
+                    }
+                }
+            }
+            if (!matched) {
+                for (const auto& def : customDefs_) {
+                    if (def.file != file) continue;
+                    std::string key = def.key;
+                    if (!key.empty() && (key[0] == '-' || key[0] == '?')) key.erase(0, 1);
+                    if (ToLower(key) == kv.first) {
+                        matched = true;
+                        break;
+                    }
+                }
+            }
+            if (matched) knownOut++;
+            else unknownOut++;
+        }
+    };
+
+    LIBSSH2_SESSION* session = nullptr;
+    SOCKET sock = INVALID_SOCKET;
+    bool usingActiveSession = false;
+    auto canUseActiveSession = [&]() -> bool {
+        if (!sshSession_.active || !sshSession_.session) return false;
+        if (sshSession_.serverIndex != activeServer_) return false;
+        if (sshSession_.serverIndex < 0 || sshSession_.serverIndex >= (int)servers_.size()) return false;
+        const auto& active = servers_[sshSession_.serverIndex];
+        int activePort = ParsePortOrDefault(active.ssh.port, 22);
+        int targetPort = ParsePortOrDefault(server.ssh.port, 22);
+        return active.ssh.host == server.ssh.host &&
+               active.ssh.user == server.ssh.user &&
+               activePort == targetPort;
+    };
+    if (remote) {
+        if (canUseActiveSession()) {
+            session = reinterpret_cast<LIBSSH2_SESSION*>(sshSession_.session);
+            usingActiveSession = true;
+        } else {
+            std::string err;
+            if (!OpenSshSessionBlocking(server.ssh, appDataDir_, &session, &sock, &err)) {
+                if (canUseActiveSession()) {
+                    session = reinterpret_cast<LIBSSH2_SESSION*>(sshSession_.session);
+                    usingActiveSession = true;
+                } else {
+                    if (errorOut) *errorOut = err.empty() ? "SSH connect failed." : err;
+                    return false;
+                }
+            }
+        }
+    }
+
+    auto readRemote = [&](const std::string& path, std::string* text, std::string* err) -> bool {
+        if (!usingActiveSession) {
+            return ReadRemoteTextFile(session, path, text, err);
+        }
+        std::lock_guard<std::mutex> lock(sshSession_.sessionMutex);
+        return ReadRemoteTextFile(session, path, text, err);
+    };
+
+    auto pullFile = [&](ConfigFile file,
+                        std::string& targetText,
+                        int& known,
+                        int& unknown,
+                        std::vector<std::string>& invalid) {
+        std::string path = BuildServerFilePath(server, file, remote);
+        if (path.empty()) {
+            ok = false;
+            errors.push_back(std::string("Missing path for ") + FileLabel(file));
+            return;
+        }
+        std::string text;
+        std::string err;
+        bool readOk = remote ? readRemote(path, &text, &err)
+                             : ReadLocalFile(path, &text, &err);
+        if (!readOk) {
+            ok = false;
+            errors.push_back(err.empty() ? (std::string("Failed to read ") + FileLabel(file)) : err);
+            return;
+        }
+        const std::string* desired = nullptr;
+        std::string mergedDesired;
+        bool include = true;
+        if (file == ConfigFile::Params) {
+            desired = desiredParams;
+            include = server.files.includeParams;
+        } else if (file == ConfigFile::GameUserSettings) {
+            include = server.files.includeGus;
+        } else if (file == ConfigFile::GameIni) {
+            include = server.files.includeGameIni;
+        }
+        if (protectOverrides && remote && include && hasOverridesForFile(file)) {
+            if (file == ConfigFile::GameUserSettings) {
+                mergedDesired = MergeIniText(text, BuildGusOverrides(server, defs_, customDefs_));
+                desired = &mergedDesired;
+            } else if (file == ConfigFile::GameIni) {
+                mergedDesired = MergeIniText(text, BuildGameIniOverrides(server, defs_, customDefs_));
+                desired = &mergedDesired;
+            } else {
+                desired = desiredParams;
+            }
+        }
+        if (protectOverrides && remote && include && desired && *desired != text) {
+            int tmpKnown = 0;
+            int tmpUnknown = 0;
+            std::vector<std::string> tmpInvalid;
+            computeUnknowns(file, text, tmpKnown, tmpUnknown, tmpInvalid);
+            if (tmpUnknown == 0 && tmpInvalid.empty()) {
+                std::string writeErr;
+                bool wrote = false;
+                if (usingActiveSession) {
+                    std::lock_guard<std::mutex> lock(sshSession_.sessionMutex);
+                    wrote = WriteRemoteTextFile(session, path, *desired, &writeErr);
+                } else if (remote) {
+                    wrote = WriteRemoteTextFile(session, path, *desired, &writeErr);
+                } else {
+                    wrote = WriteLocalFile(path, *desired, &writeErr);
+                }
+                if (!wrote) {
+                    ok = false;
+                    errors.push_back(writeErr.empty()
+                                     ? ("Failed to write " + std::string(FileLabel(file)))
+                                     : writeErr);
+                    return;
+                }
+                std::string backupErr;
+                std::string diffLabel = std::string(FileLabel(file)) + "_RemoteDiff";
+                if (BackupLocalDiffSnapshot(appDataDir_, server, diffLabel, text, &backupErr)) {
+                    backupCount++;
+                } else if (!backupErr.empty()) {
+                    errors.push_back(backupErr);
+                    ok = false;
+                }
+                BackupTextSnapshot(appDataDir_, server, FileLabel(file), *desired, &backupErr);
+                targetText = *desired;
+                reappliedCount++;
+                return;
+            }
+        }
+        if (remote && !targetText.empty() && targetText != text) {
+            std::string backupErr;
+            std::string label = std::string(FileLabel(file)) + "_LocalDiff";
+            if (BackupLocalDiffSnapshot(appDataDir_, server, label, targetText, &backupErr)) {
+                backupCount++;
+            } else if (!backupErr.empty()) {
+                errors.push_back(backupErr);
+                ok = false;
+            }
+        }
+        targetText = text;
+        parseIntoSettings(server, targetText, file, known, unknown, invalid);
+        std::string backupErr;
+        BackupTextSnapshot(appDataDir_, server, FileLabel(file), text, &backupErr);
+    };
+
+    pullFile(ConfigFile::Params,
+             server.files.paramsText,
+             server.files.paramsKnown,
+             server.files.paramsUnknown,
+             server.files.paramsInvalid);
+    pullFile(ConfigFile::GameUserSettings,
+             server.files.gusText,
+             server.files.gusKnown,
+             server.files.gusUnknown,
+             server.files.gusInvalid);
+    pullFile(ConfigFile::GameIni,
+             server.files.gameIniText,
+             server.files.gameIniKnown,
+             server.files.gameIniUnknown,
+             server.files.gameIniInvalid);
+
+    if (remote && !usingActiveSession) {
+        CloseSshSessionBlocking(session, sock);
+    }
+
+    if (backupCountOut) {
+        *backupCountOut = backupCount;
+    }
+    if (reappliedOut) {
+        *reappliedOut = (reappliedCount > 0);
+    }
+    if (!errors.empty()) {
+        std::ostringstream oss;
+        for (size_t i = 0; i < errors.size(); ++i) {
+            if (i > 0) oss << " | ";
+            oss << errors[i];
+        }
+        if (errorOut) *errorOut = oss.str();
+    }
+    return ok;
+}
+
+bool UiApp::syncFilesToServer(ServerProfile& server, std::string* errorOut) {
+    bool remote = server.installViaSsh;
+    if (server.installDir.empty()) {
+        if (errorOut) *errorOut = "Install path not set.";
+        return false;
+    }
+    if (remote && (server.ssh.host.empty() || server.ssh.user.empty())) {
+        if (errorOut) *errorOut = "SSH host/user not set.";
+        return false;
+    }
+
+    bool allowParams = !remote || (server.files.paramsUnknown == 0 && server.files.paramsInvalid.empty());
+    bool allowGus = !remote || (server.files.gusUnknown == 0 && server.files.gusInvalid.empty());
+    bool allowGameIni = !remote || (server.files.gameIniUnknown == 0 && server.files.gameIniInvalid.empty());
+
+    std::string paramsText = server.files.includeParams
+                             ? BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::Params, remote)
+                             : server.files.paramsText;
+    std::string gusText = server.files.includeGus
+                          ? BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameUserSettings, remote)
+                          : server.files.gusText;
+    std::string gameIniText = server.files.includeGameIni
+                              ? BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameIni, remote)
+                              : server.files.gameIniText;
+
+    if (server.files.includeParams && allowParams) server.files.paramsText = paramsText;
+    if (server.files.includeGus && allowGus) server.files.gusText = gusText;
+    if (server.files.includeGameIni && allowGameIni) server.files.gameIniText = gameIniText;
+
+    bool ok = true;
+    std::vector<std::string> errors;
+
+    LIBSSH2_SESSION* session = nullptr;
+    SOCKET sock = INVALID_SOCKET;
+    bool usingActiveSession = false;
+    auto canUseActiveSession = [&]() -> bool {
+        if (!sshSession_.active || !sshSession_.session) return false;
+        if (sshSession_.serverIndex != activeServer_) return false;
+        if (sshSession_.serverIndex < 0 || sshSession_.serverIndex >= (int)servers_.size()) return false;
+        const auto& active = servers_[sshSession_.serverIndex];
+        int activePort = ParsePortOrDefault(active.ssh.port, 22);
+        int targetPort = ParsePortOrDefault(server.ssh.port, 22);
+        return active.ssh.host == server.ssh.host &&
+               active.ssh.user == server.ssh.user &&
+               activePort == targetPort;
+    };
+    if (remote) {
+        if (canUseActiveSession()) {
+            session = reinterpret_cast<LIBSSH2_SESSION*>(sshSession_.session);
+            usingActiveSession = true;
+        } else {
+            std::string err;
+            if (!OpenSshSessionBlocking(server.ssh, appDataDir_, &session, &sock, &err)) {
+                if (canUseActiveSession()) {
+                    session = reinterpret_cast<LIBSSH2_SESSION*>(sshSession_.session);
+                    usingActiveSession = true;
+                } else {
+                    if (errorOut) *errorOut = err.empty() ? "SSH connect failed." : err;
+                    return false;
+                }
+            }
+        }
+    }
+
+    auto writeRemote = [&](const std::string& path, const std::string& text, std::string* err) -> bool {
+        if (!usingActiveSession) {
+            return WriteRemoteTextFile(session, path, text, err);
+        }
+        std::lock_guard<std::mutex> lock(sshSession_.sessionMutex);
+        return WriteRemoteTextFile(session, path, text, err);
+    };
+
+    auto pushFile = [&](ConfigFile file, const std::string& text) {
+        std::string path = BuildServerFilePath(server, file, remote);
+        if (path.empty()) {
+            ok = false;
+            errors.push_back(std::string("Missing path for ") + FileLabel(file));
+            return;
+        }
+        std::string err;
+        bool writeOk = remote ? writeRemote(path, text, &err)
+                              : WriteLocalFile(path, text, &err);
+        if (!writeOk) {
+            ok = false;
+            errors.push_back(err.empty() ? (std::string("Failed to write ") + FileLabel(file)) : err);
+            return;
+        }
+        std::string backupErr;
+        BackupTextSnapshot(appDataDir_, server, FileLabel(file), text, &backupErr);
+    };
+
+    if (allowParams) {
+        pushFile(ConfigFile::Params, paramsText);
+    } else if (remote) {
+        ok = false;
+        errors.push_back("Params push blocked: unknown settings present.");
+    }
+    if (allowGus) {
+        pushFile(ConfigFile::GameUserSettings, gusText);
+    } else if (remote) {
+        ok = false;
+        errors.push_back("GameUserSettings push blocked: unknown settings present.");
+    }
+    if (allowGameIni) {
+        pushFile(ConfigFile::GameIni, gameIniText);
+    } else if (remote) {
+        ok = false;
+        errors.push_back("Game.ini push blocked: unknown settings present.");
+    }
+
+    if (remote && !usingActiveSession) {
+        CloseSshSessionBlocking(session, sock);
+    }
+
+    if (!errors.empty()) {
+        std::ostringstream oss;
+        for (size_t i = 0; i < errors.size(); ++i) {
+            if (i > 0) oss << " | ";
+            oss << errors[i];
+        }
+        if (errorOut) *errorOut = oss.str();
+    }
+    return ok;
+}
+
 void UiApp::drawAllView(ServerProfile& server) {
     ImGui::TextUnformatted("All Settings");
     ImGui::Separator();
@@ -3632,6 +5874,10 @@ void UiApp::drawAllView(ServerProfile& server) {
     ImGui::SameLine();
     ImGui::Checkbox("ASE##allview", &allViewShowASE_);
 
+    if (allViewFileFilter_ != ConfigFile::GameUserSettings) {
+        allViewGusSectionFilter_ = 0;
+    }
+
     auto categories = buildCategories(allViewFileFilter_);
     if (std::find(categories.begin(), categories.end(), allViewCategoryFilter_) == categories.end()) {
         allViewCategoryFilter_ = "All";
@@ -3646,6 +5892,24 @@ void UiApp::drawAllView(ServerProfile& server) {
         }
         ImGui::EndCombo();
     }
+    if (allViewFileFilter_ == ConfigFile::GameUserSettings) {
+        int sectionIndex = allViewGusSectionFilter_;
+        if (ImGui::Combo("Section", &sectionIndex, kGusSectionLabels, IM_ARRAYSIZE(kGusSectionLabels))) {
+            allViewGusSectionFilter_ = sectionIndex;
+        }
+    }
+    int sortIndex = static_cast<int>(allViewSortOrder_);
+    const char* sortItems[] = {
+        "Name (A-Z)",
+        "Name (Z-A)",
+        "Category",
+        "File",
+        "Enabled first",
+        "Key"
+    };
+    if (ImGui::Combo("Sort by", &sortIndex, sortItems, IM_ARRAYSIZE(sortItems))) {
+        allViewSortOrder_ = static_cast<ParamSort>(sortIndex);
+    }
 
     ImGui::Separator();
 
@@ -3655,6 +5919,9 @@ void UiApp::drawAllView(ServerProfile& server) {
         auto& def = defs_[i];
         auto& val = server.values[i];
         if (allViewFileFilter_ != ConfigFile::All && def.file != allViewFileFilter_) continue;
+        if (allViewFileFilter_ == ConfigFile::GameUserSettings && allViewGusSectionFilter_ > 0) {
+            if (GusSectionIndex(def) != allViewGusSectionFilter_) continue;
+        }
         if (!allViewCategoryFilter_.empty() && allViewCategoryFilter_ != "All" && def.category != allViewCategoryFilter_) continue;
         if (!allViewShowAdvanced_ && def.advanced) continue;
         if (allViewOnlyEnabled_ && !val.enabled) continue;
@@ -3670,6 +5937,48 @@ void UiApp::drawAllView(ServerProfile& server) {
             if (!match) continue;
         }
         filtered.push_back((int)i);
+    }
+    if (filtered.size() > 1) {
+        ParamSort sortOrder = allViewSortOrder_;
+        std::sort(filtered.begin(), filtered.end(), [&](int a, int b) {
+            const auto& da = defs_[a];
+            const auto& db = defs_[b];
+            const auto& va = server.values[a];
+            const auto& vb = server.values[b];
+            auto nameA = ToLower(da.name);
+            auto nameB = ToLower(db.name);
+            auto keyA = ToLower(da.key);
+            auto keyB = ToLower(db.key);
+            switch (sortOrder) {
+                case ParamSort::NameDesc:
+                    if (nameA != nameB) return nameA > nameB;
+                    break;
+                case ParamSort::Category: {
+                    std::string catA = ToLower(da.category);
+                    std::string catB = ToLower(db.category);
+                    if (catA != catB) return catA < catB;
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+                }
+                case ParamSort::File:
+                    if (da.file != db.file) return static_cast<int>(da.file) < static_cast<int>(db.file);
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+                case ParamSort::Enabled:
+                    if (va.enabled != vb.enabled) return va.enabled && !vb.enabled;
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+                case ParamSort::Key:
+                    if (keyA != keyB) return keyA < keyB;
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+                case ParamSort::NameAsc:
+                default:
+                    if (nameA != nameB) return nameA < nameB;
+                    break;
+            }
+            return a < b;
+        });
     }
 
     ImGui::Text("Showing %d settings", (int)filtered.size());
@@ -3714,78 +6023,225 @@ void UiApp::drawAllView(ServerProfile& server) {
     ImGui::EndChild();
 }
 
-void UiApp::drawFilesView(ServerProfile& server) {
-    ImGui::TextUnformatted("Files");
-    ImGui::TextDisabled("Paste or edit the full file content. Changes sync automatically.");
-    ImGui::Separator();
+void UiApp::parseIntoSettings(ServerProfile& server,
+                              const std::string& text,
+                              ConfigFile file,
+                              int& known,
+                              int& unknown,
+                              std::vector<std::string>& invalidLines) {
+    std::vector<std::string> supplyCrateItems;
+    if (file == ConfigFile::GameUserSettings) {
+        server.files.gusSupplyCrateOverrides = ExtractIniMultiValues(text, "configoverridesupplycrateitems");
+    }
+    if (file == ConfigFile::GameIni) {
+        supplyCrateItems = ExtractIniMultiValues(text, "configoverridesupplycrateitems");
+    }
+    for (size_t i = 0; i < defs_.size(); ++i) {
+        if (defs_[i].file != file) continue;
+        server.values[i] = defs_[i].defaults;
+        server.values[i].enabled = false;
+    }
+    for (size_t i = 0; i < customDefs_.size(); ++i) {
+        if (customDefs_[i].file != file) continue;
+        ensureCustomValues(server);
+        server.customValues[i] = customDefs_[i].defaults;
+        server.customValues[i].enabled = false;
+    }
+    std::unordered_map<std::string, std::string> parsed;
+    if (file == ConfigFile::Params) {
+        parsed = ParseParamsTextWithErrors(text, invalidLines);
+    } else if (file == ConfigFile::GameUserSettings) {
+        std::string clientText;
+        parsed = ParseIniTextWithErrorsAndClientSections(text, invalidLines, &clientText);
+        server.files.gusClientText = clientText;
+    } else {
+        parsed = ParseIniTextWithErrors(text, invalidLines);
+    }
+    known = 0;
+    unknown = 0;
 
-    auto parseIntoSettings = [&](const std::string& text,
-                                 ConfigFile file,
-                                 int& known,
-                                 int& unknown,
-                                 std::vector<std::string>& invalidLines) {
+    if (!supplyCrateItems.empty()) {
         for (size_t i = 0; i < defs_.size(); ++i) {
-            if (defs_[i].file != file) continue;
-            server.values[i] = defs_[i].defaults;
-            server.values[i].enabled = false;
+            auto& def = defs_[i];
+            if (def.file != file) continue;
+            if (!IsSupplyCrateOverrideKey(def.key)) continue;
+            server.values[i].list = supplyCrateItems;
+            server.values[i].enabled = true;
         }
-        for (size_t i = 0; i < customDefs_.size(); ++i) {
-            if (customDefs_[i].file != file) continue;
-            ensureCustomValues(server);
-            server.customValues[i] = customDefs_[i].defaults;
-            server.customValues[i].enabled = false;
-        }
-        std::unordered_map<std::string, std::string> parsed =
-            (file == ConfigFile::Params)
-                ? ParseParamsTextWithErrors(text, invalidLines)
-                : ParseIniTextWithErrors(text, invalidLines);
-        known = 0;
-        unknown = 0;
+    }
 
-        for (const auto& kv : parsed) {
-            bool matched = false;
-            for (size_t i = 0; i < defs_.size(); ++i) {
-                auto& def = defs_[i];
-                if (def.file != file) continue;
-                std::string key = def.key;
-                if (!key.empty() && (key[0] == '-' || key[0] == '?')) key.erase(0, 1);
-                if (ToLower(key) != kv.first) continue;
-                if (def.cliFlag && file == ConfigFile::Params) {
-                    server.values[i].enabled = true;
-                    server.values[i].b = true;
-                    matched = true;
-                } else {
-                    ParamValue v = server.values[i];
-                    if (ParseValueInto(def.type, def.enumOptions, kv.second, v)) {
-                        v.enabled = true;
-                        server.values[i] = v;
-                        matched = true;
-                    }
-                }
-            }
-            for (size_t i = 0; i < customDefs_.size(); ++i) {
-                auto& def = customDefs_[i];
-                if (def.file != file) continue;
-                std::string key = def.key;
-                if (!key.empty() && (key[0] == '-' || key[0] == '?')) key.erase(0, 1);
-                if (ToLower(key) != kv.first) continue;
-                ensureCustomValues(server);
-                ParamValue v = server.customValues[i];
-                if (ParseValueInto(def.type, def.enumOptions, kv.second, v)) {
-                    v.enabled = true;
-                    server.customValues[i] = v;
-                    matched = true;
-                }
-            }
+    for (const auto& kv : parsed) {
+        bool matched = false;
+        if (file == ConfigFile::GameUserSettings && IsSupplyCrateOverrideKey(kv.first)) {
+            matched = true;
             if (matched) known++;
             else unknown++;
+            continue;
         }
-    };
+        for (size_t i = 0; i < defs_.size(); ++i) {
+            auto& def = defs_[i];
+            if (def.file != file) continue;
+            std::string key = def.key;
+            if (!key.empty() && (key[0] == '-' || key[0] == '?')) key.erase(0, 1);
+            if (ToLower(key) != kv.first) continue;
+            if (!supplyCrateItems.empty() && IsSupplyCrateOverrideKey(key)) {
+                matched = true;
+                continue;
+            }
+            if (def.cliFlag && file == ConfigFile::Params) {
+                server.values[i].enabled = true;
+                server.values[i].b = true;
+                matched = true;
+            } else {
+                ParamValue v = server.values[i];
+                if (ParseValueInto(def.type, def.enumOptions, kv.second, v)) {
+                    v.enabled = true;
+                    server.values[i] = v;
+                    matched = true;
+                }
+            }
+        }
+        for (size_t i = 0; i < customDefs_.size(); ++i) {
+            auto& def = customDefs_[i];
+            if (def.file != file) continue;
+            std::string key = def.key;
+            if (!key.empty() && (key[0] == '-' || key[0] == '?')) key.erase(0, 1);
+            if (ToLower(key) != kv.first) continue;
+            ensureCustomValues(server);
+            ParamValue v = server.customValues[i];
+            if (ParseValueInto(def.type, def.enumOptions, kv.second, v)) {
+                v.enabled = true;
+                server.customValues[i] = v;
+                matched = true;
+            }
+        }
+        if (matched) known++;
+        else unknown++;
+    }
+}
+
+void UiApp::drawFilesView(ServerProfile& server) {
+    ImGui::TextUnformatted("Files");
+    ImGui::TextDisabled("Edit file contents or sync them to the server.");
+    ImGui::Separator();
 
     ensureCustomValues(server);
-    std::string desiredParams = BuildFileText(server, defs_, customDefs_, ConfigFile::Params);
-    std::string desiredGus = BuildFileText(server, defs_, customDefs_, ConfigFile::GameUserSettings);
-    std::string desiredGameIni = BuildFileText(server, defs_, customDefs_, ConfigFile::GameIni);
+    std::string desiredParams = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::Params, server.installViaSsh);
+    std::string desiredGus = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameUserSettings, server.installViaSsh);
+    std::string desiredGameIni = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameIni, server.installViaSsh);
+
+    if (!filesSyncStatus_.empty() && GetTickCount64() - filesSyncStatusTick_ > 12000) {
+        filesSyncStatus_.clear();
+    }
+
+    bool remote = server.installViaSsh;
+    bool canSync = !server.installDir.empty() &&
+                   (!remote || (!server.ssh.host.empty() && !server.ssh.user.empty()));
+    std::string cfgDir = BuildConfigDir(server, remote);
+    std::string paramsPath = BuildServerFilePath(server, ConfigFile::Params, remote);
+    if (!cfgDir.empty()) {
+        ImGui::TextDisabled("Config dir: %s", cfgDir.c_str());
+    } else {
+        ImGui::TextDisabled("Config dir: (set install path)");
+    }
+    if (!paramsPath.empty()) {
+        ImGui::TextDisabled("params.txt: %s", paramsPath.c_str());
+    }
+
+    bool hasUnknown = server.files.paramsUnknown > 0 || !server.files.paramsInvalid.empty() ||
+                      server.files.gusUnknown > 0 || !server.files.gusInvalid.empty() ||
+                      server.files.gameIniUnknown > 0 || !server.files.gameIniInvalid.empty();
+
+    if (!canSync) ImGui::BeginDisabled();
+    const char* pushLabel = remote ? "Apply to server" : "Save to disk";
+    if (!remote) {
+        if (ImGui::Button("Load from disk")) {
+            std::string err;
+            int backups = 0;
+            bool ok = syncFilesFromServer(server, &err, &backups);
+            filesSyncOk_ = ok;
+            if (ok) {
+                if (backups > 0) {
+                    filesSyncStatus_ = "Loaded files. Backed up local differences (" + std::to_string(backups) + ").";
+                } else {
+                    filesSyncStatus_ = "Loaded files.";
+                }
+            } else {
+                filesSyncStatus_ = err.empty() ? "Load failed." : err;
+            }
+            filesSyncStatusTick_ = GetTickCount64();
+        }
+        ImGui::SameLine();
+    }
+    if (remote && hasUnknown) ImGui::BeginDisabled();
+    if (ImGui::Button(pushLabel)) {
+        std::string err;
+        bool ok = syncFilesToServer(server, &err);
+        filesSyncOk_ = ok;
+        filesSyncStatus_ = ok ? "Saved files." : (err.empty() ? "Save failed." : err);
+        filesSyncStatusTick_ = GetTickCount64();
+    }
+    if (remote && hasUnknown) ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("Backup now")) {
+        std::string backupErr;
+        bool ok = true;
+        std::string paramsSnapshot = server.files.includeParams ? desiredParams : server.files.paramsText;
+        std::string gusSnapshot = server.files.includeGus ? desiredGus : server.files.gusText;
+        std::string gameIniSnapshot = server.files.includeGameIni ? desiredGameIni : server.files.gameIniText;
+        ok &= BackupTextSnapshot(appDataDir_, server, FileLabel(ConfigFile::Params), paramsSnapshot, &backupErr);
+        ok &= BackupTextSnapshot(appDataDir_, server, FileLabel(ConfigFile::GameUserSettings), gusSnapshot, &backupErr);
+        ok &= BackupTextSnapshot(appDataDir_, server, FileLabel(ConfigFile::GameIni), gameIniSnapshot, &backupErr);
+        filesSyncOk_ = ok;
+        filesSyncStatus_ = ok ? "Backups saved." : (backupErr.empty() ? "Backup failed." : backupErr);
+        filesSyncStatusTick_ = GetTickCount64();
+    }
+    if (!canSync) ImGui::EndDisabled();
+
+    if (!canSync) {
+        ImGui::TextDisabled(remote ? "Set install path + SSH host/user to sync." : "Set install path to sync.");
+    }
+    if (remote) {
+        std::string diffPath = (appDataDir_.empty() ? "." : appDataDir_) + "\\local_diff_backups";
+        ImGui::TextDisabled("Server is the source of truth. Remote changes overwrite local.");
+        ImGui::TextDisabled("Local differences are backed up to: %s", diffPath.c_str());
+        if (hasUnknown) {
+            ImVec4 warn(0.95f, 0.65f, 0.25f, 1.0f);
+            ImGui::TextColored(warn, "Unknown settings detected. Push is blocked to avoid data loss.");
+        }
+    }
+    bool pendingLocalChanges = false;
+    if (fileSync_.running && fileSync_.serverIndex == activeServer_) {
+        std::lock_guard<std::mutex> lock(fileSync_.mutex);
+        if (fileSync_.includeParams && fileSync_.lastPushedParams != desiredParams) pendingLocalChanges = true;
+        if (fileSync_.includeGus && fileSync_.lastPushedGus != desiredGus) pendingLocalChanges = true;
+        if (fileSync_.includeGameIni && fileSync_.lastPushedGameIni != desiredGameIni) pendingLocalChanges = true;
+    }
+    if (remote && hasUnknown && pendingLocalChanges) {
+        ImVec4 warn(0.95f, 0.65f, 0.25f, 1.0f);
+        ImGui::TextColored(warn, "Local changes pending, but push is blocked due to unknown settings.");
+    }
+
+    if (!filesSyncStatus_.empty()) {
+        ImVec4 color = filesSyncOk_ ? ImVec4(0.35f, 0.85f, 0.45f, 1.0f)
+                                    : ImVec4(0.90f, 0.45f, 0.45f, 1.0f);
+        ImGui::TextColored(color, "%s", filesSyncStatus_.c_str());
+    }
+    bool showAutoStatus = (fileSync_.running && fileSync_.serverIndex == activeServer_);
+    if (showAutoStatus) {
+        std::string autoStatus;
+        bool autoOk = true;
+        {
+            std::lock_guard<std::mutex> lock(fileSync_.mutex);
+            autoStatus = fileSync_.status;
+            autoOk = fileSync_.ok;
+        }
+        if (!autoStatus.empty()) {
+            ImVec4 color = autoOk ? ImVec4(0.35f, 0.85f, 0.45f, 1.0f)
+                                  : ImVec4(0.90f, 0.45f, 0.45f, 1.0f);
+            ImGui::TextColored(color, "Auto-sync: %s", autoStatus.c_str());
+        }
+    }
 
     ImGui::BeginChild("FilesScroll", ImVec2(0, 0), false);
 
@@ -3795,11 +6251,11 @@ void UiApp::drawFilesView(ServerProfile& server) {
     bool paramsChanged = InputTextMultilineString("##params_text", &server.files.paramsText, ImVec2(0, 140), paramsFlags);
     bool paramsActive = ImGui::IsItemActive();
     if (paramsChanged) {
-        parseIntoSettings(server.files.paramsText, ConfigFile::Params,
+        parseIntoSettings(server, server.files.paramsText, ConfigFile::Params,
                           server.files.paramsKnown, server.files.paramsUnknown,
                           server.files.paramsInvalid);
     }
-    if (!paramsActive && server.files.paramsText != desiredParams) {
+    if (!server.installViaSsh && server.files.includeParams && !paramsActive && server.files.paramsText != desiredParams) {
         server.files.paramsText = desiredParams;
     }
 
@@ -3812,11 +6268,11 @@ void UiApp::drawFilesView(ServerProfile& server) {
     bool gusChanged = InputTextMultilineString("##gus_text", &server.files.gusText, ImVec2(0, 160), gusFlags);
     bool gusActive = ImGui::IsItemActive();
     if (gusChanged) {
-        parseIntoSettings(server.files.gusText, ConfigFile::GameUserSettings,
+        parseIntoSettings(server, server.files.gusText, ConfigFile::GameUserSettings,
                           server.files.gusKnown, server.files.gusUnknown,
                           server.files.gusInvalid);
     }
-    if (!gusActive && server.files.gusText != desiredGus) {
+    if (!server.installViaSsh && server.files.includeGus && !gusActive && server.files.gusText != desiredGus) {
         server.files.gusText = desiredGus;
     }
 
@@ -3829,11 +6285,11 @@ void UiApp::drawFilesView(ServerProfile& server) {
     bool gameIniChanged = InputTextMultilineString("##gameini_text", &server.files.gameIniText, ImVec2(0, 160), gameIniFlags);
     bool gameIniActive = ImGui::IsItemActive();
     if (gameIniChanged) {
-        parseIntoSettings(server.files.gameIniText, ConfigFile::GameIni,
+        parseIntoSettings(server, server.files.gameIniText, ConfigFile::GameIni,
                           server.files.gameIniKnown, server.files.gameIniUnknown,
                           server.files.gameIniInvalid);
     }
-    if (!gameIniActive && server.files.gameIniText != desiredGameIni) {
+    if (!server.installViaSsh && server.files.includeGameIni && !gameIniActive && server.files.gameIniText != desiredGameIni) {
         server.files.gameIniText = desiredGameIni;
     }
 
@@ -4428,6 +6884,106 @@ void UiApp::drawServerWorkspace(ServerProfile& server) {
     if (autoDash && !manualStop &&
         (!dashboard_.running || dashboard_.serverIndex != activeServer_)) {
         startDashboardSession(server);
+    }
+
+    bool autoSync = server.installViaSsh &&
+                    server.ssh.autoConnectOnStart &&
+                    !server.ssh.host.empty() &&
+                    !server.ssh.user.empty();
+    if (autoSync && (!fileSync_.running || fileSync_.serverIndex != activeServer_)) {
+        startFileSyncSession(server);
+    } else if (!autoSync && fileSync_.running) {
+        stopFileSyncSession();
+    }
+    std::string desiredParams;
+    std::string desiredGus;
+    std::string desiredGameIni;
+    if (autoSync) {
+        desiredParams = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::Params, true);
+        desiredGus = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameUserSettings, true);
+        desiredGameIni = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameIni, true);
+    }
+    if (autoSync && fileSync_.running && fileSync_.serverIndex == activeServer_) {
+        bool pendingPull = false;
+        {
+            std::lock_guard<std::mutex> lock(fileSync_.mutex);
+            pendingPull = fileSync_.pendingPull;
+        }
+        if (pendingPull && !server.installDir.empty()) {
+            std::string err;
+            int backups = 0;
+            bool reapplied = false;
+            bool pulled = syncFilesFromServer(server, &err, &backups,
+                                              &desiredParams, &desiredGus, &desiredGameIni,
+                                              true, &reapplied);
+            if (!pulled && !err.empty()) {
+                filesSyncOk_ = false;
+                filesSyncStatus_ = err;
+                filesSyncStatusTick_ = GetTickCount64();
+            } else if (pulled) {
+                filesSyncOk_ = true;
+                if (reapplied) {
+                    filesSyncStatus_ = backups > 0
+                        ? "Server changed. Re-applied local overrides (saved remote diff " + std::to_string(backups) + ")."
+                        : "Server changed. Re-applied local overrides.";
+                } else if (backups > 0) {
+                    filesSyncStatus_ = "Loaded from server. Backed up local differences (" + std::to_string(backups) + ").";
+                } else {
+                    filesSyncStatus_ = "Loaded from server.";
+                }
+                filesSyncStatusTick_ = GetTickCount64();
+            }
+
+            std::string seedParams = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::Params, true);
+            std::string seedGus = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameUserSettings, true);
+            std::string seedGameIni = BuildDesiredFileText(server, defs_, customDefs_, ConfigFile::GameIni, true);
+            {
+                std::lock_guard<std::mutex> lock(fileSync_.mutex);
+                fileSync_.pendingPull = false;
+                fileSync_.lastPullTick = GetTickCount64();
+                fileSync_.paramsText = seedParams;
+                fileSync_.gusText = seedGus;
+                fileSync_.gameIniText = seedGameIni;
+                fileSync_.lastPushedParams = seedParams;
+                fileSync_.lastPushedGus = seedGus;
+                fileSync_.lastPushedGameIni = seedGameIni;
+                if (pulled) {
+                    fileSync_.status = "Loaded from server.";
+                    fileSync_.ok = true;
+                } else if (!err.empty()) {
+                    fileSync_.status = err;
+                    fileSync_.ok = false;
+                }
+                fileSync_.statusTick = GetTickCount64();
+            }
+        }
+    }
+    if (autoSync && fileSync_.running && fileSync_.serverIndex == activeServer_) {
+        const unsigned long long pullIntervalMs = 15000;
+        unsigned long long now = GetTickCount64();
+        {
+            std::lock_guard<std::mutex> lock(fileSync_.mutex);
+            if (!fileSync_.pendingPull &&
+                (now - fileSync_.lastPullTick) > pullIntervalMs) {
+                bool hasLocalChanges = false;
+                if (fileSync_.includeParams && fileSync_.lastPushedParams != desiredParams) {
+                    hasLocalChanges = true;
+                }
+                if (fileSync_.includeGus && fileSync_.lastPushedGus != desiredGus) {
+                    hasLocalChanges = true;
+                }
+                if (fileSync_.includeGameIni && fileSync_.lastPushedGameIni != desiredGameIni) {
+                    hasLocalChanges = true;
+                }
+                if (!hasLocalChanges) {
+                    fileSync_.pendingPull = true;
+                }
+                fileSync_.lastPullTick = now;
+            }
+        }
+    }
+    if (autoSync) {
+        queueFileSync(server, desiredParams, desiredGus, desiredGameIni);
     }
 
     auto filtered = buildFilteredList(server);

@@ -33,12 +33,23 @@ enum class GameFlavor {
     Ascended
 };
 
+enum class ParamSort {
+    NameAsc = 0,
+    NameDesc,
+    Category,
+    File,
+    Enabled,
+    Key
+};
+
 struct FilesViewState {
     bool includeParams = true;
     bool includeGus = true;
     bool includeGameIni = true;
     std::string paramsText;
     std::string gusText;
+    std::string gusClientText;
+    std::vector<std::string> gusSupplyCrateOverrides;
     std::string gameIniText;
     std::vector<std::string> paramsInvalid;
     std::vector<std::string> gusInvalid;
@@ -201,6 +212,34 @@ private:
         float lastFreeGb = 0.0f;
     };
 
+    struct FileSyncState {
+        std::atomic<bool> running{false};
+        std::atomic<bool> stop{false};
+        int serverIndex = -1;
+        std::thread thread;
+        std::mutex mutex;
+        uint64_t generation = 0;
+        bool pendingPull = false;
+        unsigned long long lastPullTick = 0;
+        std::string installDir;
+        SshConfig ssh;
+        bool includeParams = true;
+        bool includeGus = true;
+        bool includeGameIni = true;
+        bool allowParams = true;
+        bool allowGus = true;
+        bool allowGameIni = true;
+        std::string paramsText;
+        std::string gusText;
+        std::string gameIniText;
+        std::string lastPushedParams;
+        std::string lastPushedGus;
+        std::string lastPushedGameIni;
+        std::string status;
+        bool ok = true;
+        unsigned long long statusTick = 0;
+    };
+
     std::vector<ParamDef> defs_;
     std::vector<CustomDef> customDefs_;
     std::vector<ServerProfile> servers_;
@@ -237,31 +276,40 @@ private:
         bool awaitingPassword = false;
         bool terminalFocused = false;
         std::string captureText;
+        std::mutex sessionMutex;
     };
     SshSession sshSession_;
     Terminal sshTerminal_;
     DashboardState dashboard_;
+    FileSyncState fileSync_;
 
     ConfigFile fileFilter_ = ConfigFile::All;
     std::string categoryFilter_;
+    int gusSectionFilter_ = 0;
     bool showOnlyEnabled_ = false;
     bool showAdvanced_ = false;
     bool showASA_ = true;
     bool showASE_ = true;
     char search_[128] = "";
+    ParamSort sortOrder_ = ParamSort::NameAsc;
 
     std::unordered_map<std::string, std::string> docCache_;
     std::unordered_map<int, std::string> listScratch_;
     std::string lastProfilesSnapshot_;
     unsigned long long lastProfilesCheckTick_ = 0;
+    std::string filesSyncStatus_;
+    unsigned long long filesSyncStatusTick_ = 0;
+    bool filesSyncOk_ = true;
 
     ConfigFile allViewFileFilter_ = ConfigFile::All;
     std::string allViewCategoryFilter_;
+    int allViewGusSectionFilter_ = 0;
     bool allViewOnlyEnabled_ = false;
     bool allViewShowAdvanced_ = false;
     bool allViewShowASA_ = true;
     bool allViewShowASE_ = true;
     char allViewSearch_[128] = "";
+    ParamSort allViewSortOrder_ = ParamSort::NameAsc;
     float titleBarHeight_ = 0.0f;
     bool titleBarHovered_ = false;
     void* windowHandle_ = nullptr;
@@ -279,6 +327,12 @@ private:
     void drawCustomDetail(ServerProfile& server);
     void drawSshView(ServerProfile& server);
     void drawDashboardView(ServerProfile& server);
+    void parseIntoSettings(ServerProfile& server,
+                           const std::string& text,
+                           ConfigFile file,
+                           int& known,
+                           int& unknown,
+                           std::vector<std::string>& invalidLines);
     void ensureCustomValues(ServerProfile& server);
     void loadProfiles();
     void saveProfilesIfNeeded();
@@ -292,13 +346,29 @@ private:
     void sendSshLine(const std::string& line);
     void startDashboardSession(ServerProfile& server);
     void stopDashboardSession(bool manual = false);
+    void startFileSyncSession(ServerProfile& server);
+    void stopFileSyncSession();
+    void queueFileSync(ServerProfile& server,
+                       const std::string& desiredParams,
+                       const std::string& desiredGus,
+                       const std::string& desiredGameIni);
     void openFolderPicker(int serverIndex, bool pendingInstall, int pendingAppId);
     void drawFolderPickerPopup();
+    bool syncFilesFromServer(ServerProfile& server,
+                             std::string* errorOut = nullptr,
+                             int* backupCountOut = nullptr,
+                             const std::string* desiredParams = nullptr,
+                             const std::string* desiredGus = nullptr,
+                             const std::string* desiredGameIni = nullptr,
+                             bool protectOverrides = false,
+                             bool* reappliedOut = nullptr);
+    bool syncFilesToServer(ServerProfile& server, std::string* errorOut = nullptr);
 
     std::vector<int> buildFilteredList(const ServerProfile& server) const;
     std::vector<int> buildFilteredList(const ServerProfile& server,
                                        ConfigFile fileFilter,
                                        const std::string& categoryFilter,
+                                       int gusSectionFilter,
                                        bool onlyEnabled,
                                        bool showAdvanced,
                                        const char* search) const;

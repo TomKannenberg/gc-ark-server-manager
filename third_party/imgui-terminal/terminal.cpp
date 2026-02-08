@@ -878,7 +878,12 @@ void Terminal::handleRegularTextInput(const ImGuiIO &io)
 
 	for (int i = 0; i < io.InputQueueCharacters.Size; i++)
 	{
-		char c = (char)io.InputQueueCharacters[i];
+		ImWchar wc = io.InputQueueCharacters[i];
+		if (wc == 0)
+			continue;
+		if (wc < 32 || wc == 127)
+			continue;
+		char c = (char)wc;
 		if (c != 0)
 		{
 			processInput(std::string(1, c));
